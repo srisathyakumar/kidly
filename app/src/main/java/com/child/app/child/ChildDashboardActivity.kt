@@ -7,24 +7,31 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
+import com.child.app.BaseActivity
 
-class ChildDashboardActivity : ComponentActivity() {
+class ChildDashboardActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.isAppearanceLightStatusBars = true
-
         startMonitoringService()
 
         setContent {
-            ChildDashboardScreen()
+            ChildDashboardScreen(
+                onNavigateToStats = {
+                    vibrateSubtle()
+                    startWithTransition(Intent(this, UsageStatsActivity::class.java))
+                },
+                onNavigateToLocation = {
+                    vibrateSubtle()
+                    startWithTransition(Intent(this, ChildLocationActivity::class.java))
+                },
+                onNavigateToChat = {
+                    vibrateSubtle()
+                    startWithTransition(Intent(this, ChatActivity::class.java))
+                }
+            )
         }
     }
 
@@ -41,6 +48,17 @@ class ChildDashboardActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // verify pairing status as well to ensure we don't show dashboard to unpaired users
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val isPaired = prefs.getBoolean("is_paired", false)
+        val hasPairingData = prefs.contains("parentUid") || prefs.contains("childUid")
+
+        if (!isPaired && !hasPairingData) {
+            startActivity(Intent(this, EnterPairCodeActivity::class.java))
+            finish()
+            return
+        }
+
         if (!hasAllPermissions()) {
             startActivity(Intent(this, UsagePermissionActivity::class.java))
         }

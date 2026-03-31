@@ -110,6 +110,7 @@ class LoginActivity : AppCompatActivity() {
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
                     val role = doc.getString("role")?.trim()?.lowercase() ?: ""
+                    saveUserRoleLocally(role)
                     checkPairingAndRedirect(user.uid, role)
                 } else {
                     auth.signOut()
@@ -123,6 +124,16 @@ class LoginActivity : AppCompatActivity() {
             }
     }
 
+    private fun saveUserRoleLocally(role: String) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putString("user_role", role).apply()
+    }
+
+    private fun savePairingStatusLocally(isPaired: Boolean) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("is_paired", isPaired).apply()
+    }
+
     private fun checkPairingAndRedirect(uid: String, role: String) {
         val pairingQuery = if (role == "parent") {
             firestore.collection("pairings").whereEqualTo("parentId", uid)
@@ -133,6 +144,8 @@ class LoginActivity : AppCompatActivity() {
         pairingQuery.limit(1).get()
             .addOnSuccessListener { querySnapshot ->
                 val isPaired = !querySnapshot.isEmpty
+                savePairingStatusLocally(isPaired)
+
                 val intent = when (role) {
                     "parent" -> {
                         if (isPaired) Intent(this, ParentDashboardActivity::class.java)

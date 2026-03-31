@@ -30,6 +30,19 @@ class UnlockReceiver : BroadcastReceiver() {
     }
 
     private fun startMonitoringService(context: Context) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val role = prefs.getString("user_role", null)
+
+        if (role == "parent") {
+            Log.d("UnlockReceiver", "Skipping service start: User is a parent")
+            return
+        }
+
+        if (role == null) {
+            Log.d("UnlockReceiver", "Skipping service start: Role not yet persisted")
+            return
+        }
+
         val serviceIntent = Intent(context, LocationService::class.java)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

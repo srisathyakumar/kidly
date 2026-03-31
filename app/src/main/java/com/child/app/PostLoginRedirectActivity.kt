@@ -56,6 +56,7 @@ class PostLoginRedirectActivity : AppCompatActivity() {
                 val role = roleField.trim().lowercase()
                 Log.d(TAG, "User role found: $role")
 
+                saveUserRoleLocally(role)
                 checkPairingAndRedirect(user.uid, role)
             }
             .addOnFailureListener { e ->
@@ -66,6 +67,18 @@ class PostLoginRedirectActivity : AppCompatActivity() {
                     if (!isFinishing) goToLogin()
                 }, 3000)
             }
+    }
+
+    private fun saveUserRoleLocally(role: String) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putString("user_role", role).apply()
+        Log.d(TAG, "Role '$role' saved to SharedPreferences")
+    }
+
+    private fun savePairingStatusLocally(isPaired: Boolean) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("is_paired", isPaired).apply()
+        Log.d(TAG, "Pairing status '$isPaired' saved to SharedPreferences")
     }
 
     private fun checkPairingAndRedirect(uid: String, role: String) {
@@ -81,6 +94,19 @@ class PostLoginRedirectActivity : AppCompatActivity() {
 
                 val isPaired = !querySnapshot.isEmpty
                 Log.d(TAG, "Role: $role, isPaired: $isPaired")
+
+                savePairingStatusLocally(isPaired)
+
+                if (isPaired && role == "child") {
+                    val pairDoc = querySnapshot.documents[0]
+                    val parentId = pairDoc.getString("parentId")
+                    val childId = pairDoc.getString("childId")
+                    val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+                    prefs.edit()
+                        .putString("parentUid", parentId)
+                        .putString("childUid", childId)
+                        .apply()
+                }
 
                 val intent = when (role) {
                     "parent" -> {

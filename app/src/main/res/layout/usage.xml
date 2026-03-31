@@ -5,34 +5,44 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FB"
+    android:background="#F2F4F7"
+    android:fitsSystemWindows="true"
     tools:context=".child.UsageDetailActivity">
 
-    <!-- Header (Simple Back) -->
+    <!-- Header -->
     <LinearLayout
         android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp"
+        android:gravity="center_vertical"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.card.MaterialCardView
+        <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@android:color/transparent"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_chevron_left"
+            android:contentDescription="Back"
+            app:tint="#1D1B20"
             android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/left_side"
-                app:tint="#1A1C1E" />
-        </com.google.android.material.card.MaterialCardView>
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="App usage details"
+            android:textColor="#1D1B20"
+            android:textSize="18sp"
+            android:fontFamily="@font/google_sans_bold" />
+
     </LinearLayout>
 
     <!-- Content Area -->
@@ -54,127 +64,126 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="32dp"
+                app:cardCornerRadius="27dp"
                 app:cardElevation="0dp"
+                app:strokeWidth="0dp"
                 app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="24dp"
+                    android:paddingVertical="24dp"
+                    android:paddingHorizontal="12dp"
                     android:gravity="center_horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnTimeFilter"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Daily"
-                        app:cornerRadius="24dp"
-                        android:textSize="12sp"
-                        android:paddingHorizontal="24dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:textColor="#1A1C1E"
-                        app:backgroundTint="#F2F4F7" />
 
                     <TextView
                         android:id="@+id/txtTotalTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
-                        android:text="12h 14m"
-                        android:textColor="#1A1C1E"
-                        android:textSize="36sp"
-                        android:fontFamily="sans-serif-medium" />
+                        android:layout_marginTop="25dp"
+                        android:text="1 h 18 m"
+                        android:textColor="#1D1B20"
+                        android:textSize="48sp"
+                        android:fontFamily="@font/google_sans_bold"
+                        android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/txtTimeLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Today"
-                        android:textColor="#44474E"
-                        android:textSize="14sp" />
-
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/usageChart"
-                        android:layout_width="match_parent"
-                        android:layout_height="180dp"
-                        android:layout_marginTop="24dp" />
-
+                    <!-- Chart -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
+                        android:orientation="vertical">
+
+                        <com.child.app.child.WeeklyBarChartView
+                            android:id="@+id/usageChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="170dp" />
+
+                    </LinearLayout>
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="24dp">
 
                         <ImageView
                             android:id="@+id/btnPrevDate"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/left_side"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_chevron_left"
                             app:tint="#1A1C1E"
-                            android:contentDescription="Previous" />
+                            android:contentDescription="Previous"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/guideline_left" />
+
+                        <androidx.constraintlayout.widget.Guideline
+                            android:id="@+id/guideline_left"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            app:layout_constraintGuide_percent="0.25" />
 
                         <TextView
                             android:id="@+id/txtCurrentDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="24dp"
                             android:text="Mon 30 Mar"
-                            android:textColor="#1A1C1E"
+                            android:textColor="#1D1B20"
                             android:textSize="16sp"
-                            android:fontFamily="sans-serif-medium" />
+                            android:fontFamily="@font/google_sans_medium"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <androidx.constraintlayout.widget.Guideline
+                            android:id="@+id/guideline_right"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            app:layout_constraintGuide_percent="0.75" />
 
                         <ImageView
                             android:id="@+id/btnNextDate"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/left_side"
-                            android:rotation="180"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_chevron_right"
                             app:tint="#1A1C1E"
-                            android:contentDescription="Next" />
-                    </LinearLayout>
+                            android:contentDescription="Next"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintStart_toEndOf="@id/guideline_right" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
-                    <LinearLayout
-                        android:id="@+id/statusPill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
-                        android:background="@drawable/rounded_white_bg"
-                        android:backgroundTint="#F3E5F5"
-                        android:paddingHorizontal="20dp"
-                        android:paddingVertical="10dp">
-
-                        <TextView
-                            android:id="@+id/txtComparison"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="93% less usage than yesterday"
-                            android:textColor="#7B1FA2"
-                            android:textSize="12sp" />
-                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="12dp"
-                android:text="App Details"
-                android:textColor="#1A1C1E"
-                android:textSize="20sp"
-                android:fontFamily="sans-serif-black" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerUsage"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                tools:listitem="@layout/item_app_usage" />
+                android:layout_marginTop="24dp"
+                app:cardCornerRadius="27dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="#FFFFFF">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recyclerUsage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:paddingVertical="8dp"
+                    tools:listitem="@layout/item_app_usage" />
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

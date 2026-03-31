@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.child.app.R
+import com.child.app.child.AppStatAdapter
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -101,10 +102,10 @@ class ParentUsageActivity : AppCompatActivity() {
                 // Update UI components
                 updateChart(totalMs)
                 
-                val adapter = AppsAdapter(displayList, totalMs) { pkg ->
+                val appStatItems = displayList.map { AppStatAdapter.AppStatItem.Usage(it.first, it.second) }
+                recyclerApps.adapter = AppStatAdapter(appStatItems, AppStatAdapter.AdapterType.USAGE_STATS) { pkg ->
                     // Handle app click if needed
                 }
-                recyclerApps.adapter = adapter
             }
     }
 

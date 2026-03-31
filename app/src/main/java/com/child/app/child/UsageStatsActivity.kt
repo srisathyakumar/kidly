@@ -2,17 +2,17 @@ package com.child.app.child
 
 import android.content.Intent
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.toColorInt
 import androidx.core.widget.NestedScrollView
+import com.child.app.BaseActivity
 import com.child.app.R
 import com.github.mikephil.charting.animation.ChartAnimator
 import com.github.mikephil.charting.charts.BarChart
@@ -31,7 +31,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.*
 
-class UsageStatsActivity : AppCompatActivity() {
+class UsageStatsActivity : BaseActivity() {
 
     private lateinit var txtScreenTime: TextView
     private lateinit var txtLastUpdated: TextView
@@ -57,15 +57,37 @@ class UsageStatsActivity : AppCompatActivity() {
         setupProfileHeader()
         setupCharts()
         setupToggles()
-        loadData()
+        
+        loadDataWithProgress()
 
         findViewById<View>(R.id.btnLocation)?.setOnClickListener {
-            startActivity(Intent(this, ChildLocationActivity::class.java))
+            vibrateSubtle()
+            startWithTransition(Intent(this, ChildLocationActivity::class.java))
+        }
+
+        findViewById<View>(R.id.btnRiskHeader)?.setOnClickListener {
+            vibrateSubtle()
+            startWithTransition(Intent(this, MaliciousAppActivity::class.java))
+        }
+
+        findViewById<View>(R.id.btnSos)?.setOnClickListener {
+            vibrateSubtle()
+            sendSOS()
         }
 
         findViewById<View>(R.id.btnViewDetails)?.setOnClickListener {
-            startActivity(Intent(this, UsageDetailActivity::class.java))
+            vibrateSubtle()
+            startWithTransition(Intent(this, UsageDetailActivity::class.java))
         }
+
+        findViewById<View>(R.id.btnBack)?.setOnClickListener {
+            finish()
+        }
+    }
+
+    private fun loadDataWithProgress() {
+        // Removed loadingProgress findView as it's not in the layout
+        loadData()
     }
 
     private fun initViews() {
@@ -280,6 +302,25 @@ class UsageStatsActivity : AppCompatActivity() {
         val start = cal.timeInMillis
         val end = System.currentTimeMillis()
         return Pair(start, end)
+    }
+
+    private fun sendSOS() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val alert = mapOf(
+            "type" to "SOS",
+            "message" to "SOS! Your child needs help!",
+            "timestamp" to System.currentTimeMillis(),
+            "severity" to "Critical"
+        )
+        FirebaseFirestore.getInstance().collection("alerts").document(uid)
+            .collection("history").add(alert)
+            .addOnSuccessListener {
+                com.child.app.utils.NotificationHelper.showNotification(
+                    this,
+                    "SOS Sent",
+                    "Your parent has been notified."
+                )
+            }
     }
     
     private fun dpToPx(dp: Int): Int {

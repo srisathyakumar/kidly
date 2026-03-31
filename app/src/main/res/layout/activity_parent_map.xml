@@ -19,7 +19,7 @@
             android:layout_height="?attr/actionBarSize"
             android:layout_margin="@dimen/element_spacing_small"
             android:background="@drawable/bottom_sheet_bg"
-            app:navigationIcon="@drawable/left_side"
+            app:navigationIcon="@drawable/ic_chevron_left"
             app:navigationIconTint="?attr/colorOnSurface"
             app:title="Live Location"
             app:titleCentered="true"
@@ -76,7 +76,7 @@
                         android:text="?"
                         android:textColor="?attr/colorOnPrimary"
                         android:textSize="@dimen/text_size_h3"
-                        android:fontFamily="sans-serif-black" />
+                        android:fontFamily="@font/google_sans_medium" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <LinearLayout
@@ -93,7 +93,7 @@
                         android:text="Loading..."
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
 
                     <TextView
                         android:id="@+id/txtLastSeen"
@@ -114,6 +114,44 @@
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:cornerRadius="@dimen/element_spacing_large" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="@dimen/element_spacing_medium"
+                android:background="?attr/colorSurfaceVariant" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Movement History"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="@dimen/text_size_body"
+                    android:fontFamily="@font/google_sans_medium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPlayHistory"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Play"
+                    app:icon="@android:drawable/ic_media_play" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHistoryDate"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Today"
+                    app:icon="@android:drawable/ic_menu_today" />
             </LinearLayout>
 
         </LinearLayout>

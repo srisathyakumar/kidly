@@ -16,6 +16,7 @@
         tools:ignore="ForegroundServicePermission" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
         android:name=".ChildControlApp"
@@ -52,12 +53,13 @@
         <activity android:name=".child.EnterPairCodeActivity" android:exported="false"/>
         <activity android:name=".child.UsageStatsActivity" android:exported="false"/>
         <activity android:name=".child.UsageDetailActivity" android:exported="false"/>
+        <activity android:name=".child.ChatActivity" android:exported="false"/>
         <activity android:name=".child.UsagePermissionActivity" android:exported="false"/>
         <activity android:name=".child.PhoneLockedActivity" android:exported="false"/>
         <activity android:name=".child.BlockedAppActivity" android:exported="false"/>
         <activity android:name=".child.ChildLocationActivity" android:exported="false"/>
         <activity android:name=".child.MaliciousAppActivity" android:exported="false"/>
-        <activity android:name=".child.DownloadMapActivity" android:exported="false"/>
+        <activity android:name=".child.RestrictedToastActivity" android:exported="false" android:theme="@style/Theme.App.Translucent" />
 
         <activity android:name=".parent.ParentDashboardActivity" android:exported="false"/>
         <activity android:name=".parent.GeneratePairCodeActivity" android:exported="false"/>

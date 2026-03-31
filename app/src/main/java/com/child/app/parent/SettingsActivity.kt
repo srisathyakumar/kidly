@@ -41,6 +41,10 @@ class SettingsActivity : AppCompatActivity() {
 
         btnLogout.setOnClickListener {
             FirebaseAuth.getInstance().signOut()
+            
+            // Clear cached user info for fast redirect
+            getSharedPreferences("app_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+
             val intent = Intent(this, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)

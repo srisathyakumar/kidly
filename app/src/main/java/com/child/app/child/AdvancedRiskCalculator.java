@@ -98,29 +98,40 @@ public class AdvancedRiskCalculator {
             reasons.add("Runs on device startup");
         }
 
-        // 📦 INSTALLER
+        // 📦 INSTALLER & ALT STORES
+        boolean isAltStore = false;
+        if (packageName != null) {
+            String lowerPkg = packageName.toLowerCase();
+            if (lowerPkg.contains("org.fdroid.fdroid") || lowerPkg.contains("aptoide") || 
+                lowerPkg.contains("venezia") || lowerPkg.contains("apkpure") || lowerPkg.contains("uptodown")) {
+                isAltStore = true;
+                risk += 30;
+                reasons.add("Alternative App Store");
+            }
+        }
+
         if (installer == null || !installer.equals("com.android.vending")) {
-            risk += 5;
-            reasons.add("Installed outside Play Store");
+            if (!isAltStore) {
+                risk += 15;
+                reasons.add("Sideloaded (Outside Play Store)");
+            }
         }
 
-        // 🔗 COMBINATION BOOST
-        int combo = 0;
-        if (hasInternet && hasContacts) combo++;
-        if (hasInternet && hasSMS) combo++;
-        if (hasAccessibility && hasInternet) combo++;
-        if (hasBoot && hasInternet) combo++;
-
-        if (combo >= 3) {
-            risk += 15;
-            reasons.add("Multiple risky behaviors combined");
-        } else if (combo >= 2) {
-            risk += 10;
-            reasons.add("Combination of suspicious behaviors");
+        // 🛠️ APP STORE CAPABILITIES
+        boolean hasInstallPermission = false;
+        for (String perm : permissions) {
+            if (perm.equals("android.permission.REQUEST_INSTALL_PACKAGES")) {
+                hasInstallPermission = true;
+                break;
+            }
+        }
+        if (hasInstallPermission) {
+            risk += 25;
+            reasons.add("Can install other applications");
         }
 
-        // 🎰 POLICY CATEGORY (LOW IMPACT)
-        String lower = packageName.toLowerCase();
+        // 🎰 POLICY CATEGORY (MODERATE IMPACT)
+        String lower = (packageName != null) ? packageName.toLowerCase() : "";
 
         if (lower.contains("bet") || lower.contains("casino") || lower.contains("gamble")) {
             risk += 5;

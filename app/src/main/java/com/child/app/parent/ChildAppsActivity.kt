@@ -7,12 +7,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.child.app.R
+import com.child.app.child.AppStatAdapter
 import com.google.firebase.firestore.FirebaseFirestore
 
 class ChildAppsActivity : AppCompatActivity() {
 
     private lateinit var recycler: RecyclerView
-    private lateinit var adapter: AppsAdapter
 
     // packageName + timeUsed
     private val appsList =
@@ -48,13 +48,6 @@ class ChildAppsActivity : AppCompatActivity() {
         recycler.layoutManager =
             LinearLayoutManager(this)
 
-        adapter =
-            AppsAdapter(appsList, 1L) { packageName ->
-                openSetLimit(packageName)
-            }
-
-        recycler.adapter = adapter
-
         loadApps()
     }
 
@@ -63,31 +56,32 @@ class ChildAppsActivity : AppCompatActivity() {
 
         firestore.collection("usage")
             .document(childId)
-            .collection("apps")
             .get()
-            .addOnSuccessListener { result ->
+            .addOnSuccessListener { doc ->
 
                 appsList.clear()
-                var totalTime = 0L
+                val totalTime = doc.getLong("totalTime") ?: 0L
 
-                for (doc in result) {
-                    val pkg = doc.id
-                    val time = doc.getLong("time") ?: 0L
+                @Suppress("UNCHECKED_CAST")
+                val topApps = doc.get("topApps") as? List<Map<String, Any>>
 
-                    // ✅ FILTER SYSTEM APPS
-                    if (isSystemApp(pkg)) continue
+                
+                if (topApps != null) {
+                    for (app in topApps) {
+                        val pkg = app["pkg"] as? String ?: continue
+                        val time = (app["time"] as? Number)?.toLong() ?: 0L
 
-                    appsList.add(Pair(pkg, time))
-                    totalTime += time
+                        if (isSystemApp(pkg)) continue
+                        appsList.add(Pair(pkg, time))
+                    }
                 }
 
                 appsList.sortByDescending { it.second }
                 
-                // Re-initialize adapter with correct totalTime
-                adapter = AppsAdapter(appsList, totalTime) { packageName ->
-                    openSetLimit(packageName)
+                val appStatItems = appsList.map { AppStatAdapter.AppStatItem.Usage(it.first, it.second) }
+                recycler.adapter = AppStatAdapter(appStatItems, AppStatAdapter.AdapterType.USAGE_STATS) { pkg ->
+                    openSetLimit(pkg)
                 }
-                recycler.adapter = adapter
 
                 if (appsList.isEmpty()) {
                     Toast.makeText(
@@ -98,6 +92,7 @@ class ChildAppsActivity : AppCompatActivity() {
                 }
             }
     }
+
 
     private fun isSystemApp(packageName: String): Boolean {
 

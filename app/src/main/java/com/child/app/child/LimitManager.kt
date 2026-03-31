@@ -1,11 +1,8 @@
 package com.child.app.child
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import com.child.app.R
+import android.content.Intent
+import com.child.app.utils.NotificationHelper
 import com.google.firebase.firestore.FirebaseFirestore
 
 class LimitManager(private val context: Context) {
@@ -14,7 +11,10 @@ class LimitManager(private val context: Context) {
     private val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
     fun checkLimits(usageMap: Map<String, Long>) {
-        val childUid = prefs.getString("childUid", null) ?: return
+        val childUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
+            ?: prefs.getString("childUid", null) 
+            ?: return
+
 
         firestore.collection("limits")
             .document(childUid)
@@ -31,40 +31,37 @@ class LimitManager(private val context: Context) {
 
                     val appLimit = (appLimits[pkg] as? Number)?.toLong()
                     if (appLimit != null && appLimit > 0 && minutes >= appLimit) {
-                        showNotification("App limit reached: $pkg", pkg.hashCode())
+                        NotificationHelper.showNotification(
+                            context,
+                            "App limit reached",
+                            "Time limit exceeded for $pkg",
+                            NotificationHelper.CHANNEL_ID_LIMITS,
+                            pkg.hashCode()
+                        )
+                        // Trigger restricted toast or lock if needed
+                        lockApp(pkg)
                     }
                 }
 
                 val totalMinutes = totalMillis / 60000
                 if (dailyLimit in 1..totalMinutes) {
-                    showNotification("Daily screen time limit reached", 1001)
+                    NotificationHelper.showNotification(
+                        context,
+                        "Parental Control",
+                        "Daily screen time limit reached",
+                        NotificationHelper.CHANNEL_ID_LIMITS,
+                        1001
+                    )
+                    lockApp("Device")
                 }
             }
     }
 
-    private fun showNotification(message: String, notificationId: Int) {
-        val manager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE)
-                    as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "limit_channel",
-                "Limit Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            manager.createNotificationChannel(channel)
+    private fun lockApp(packageName: String) {
+        val intent = Intent(context, BlockedAppActivity::class.java).apply {
+            putExtra("packageName", packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-
-        val notification =
-            NotificationCompat.Builder(context, "limit_channel")
-                .setContentTitle("Parental Control")
-                .setContentText(message)
-                .setSmallIcon(R.drawable.logo)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .build()
-
-        manager.notify(notificationId, notification)
+        context.startActivity(intent)
     }
 }

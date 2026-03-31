@@ -14,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/section_margin_top"
-        android:fontFamily="@font/baloo"
+        android:fontFamily="@font/google_sans_medium"
         android:text="Welcome"
         android:textColor="?attr/colorOnSurface"
         android:textSize="@dimen/welcome_title_size"
@@ -24,7 +24,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/element_spacing_medium"
-        android:fontFamily="@font/lexend_deca"
+        android:fontFamily="@font/google_sans_medium"
         android:gravity="center"
         android:lineSpacingExtra="4dp"
         android:paddingHorizontal="@dimen/element_spacing_large"
@@ -43,9 +43,9 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCreateAccount"
-        android:layout_width="match_parent"
+        android:layout_width="319dp"
         android:layout_height="@dimen/button_height"
-        android:fontFamily="@font/lexend_deca"
+        android:fontFamily="@font/google_sans_medium"
         android:text="Get Started"
         android:textAllCaps="false"
         android:textSize="@dimen/text_size_body"
@@ -63,7 +63,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/lexend_deca"
+            android:fontFamily="@font/google_sans_medium"
             android:text="Already have an account? "
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="@dimen/text_size_body_small" />
@@ -72,7 +72,7 @@
             android:id="@+id/btnLogin"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/lexend_deca"
+            android:fontFamily="@font/google_sans_medium"
             android:text="Log in"
             android:textColor="?attr/colorOnSurface"
             android:textSize="@dimen/text_size_body_small"

@@ -16,7 +16,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:navigationIcon="@drawable/left_side"
+            app:navigationIcon="@drawable/ic_chevron_left"
             app:navigationIconTint="?attr/colorOnSurface"
             app:title="Manage Child"
             app:titleCentered="true"
@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="@dimen/element_spacing_small"
-                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:clickable="true"
@@ -67,7 +67,7 @@
                         android:text="Usage Stats"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -78,7 +78,7 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="@dimen/element_spacing_small"
-                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:clickable="true"
@@ -104,7 +104,7 @@
                         android:text="Live Location"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -115,7 +115,7 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="@dimen/element_spacing_small"
-                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:clickable="true"
@@ -141,7 +141,7 @@
                         android:text="GeoFence"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -152,7 +152,7 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="@dimen/element_spacing_small"
-                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:clickable="true"
@@ -178,7 +178,44 @@
                         android:text="Alerts"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Loud Signal -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnLoudSignal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_margin="@dimen/element_spacing_small"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/element_spacing_large"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_medium"
+                        android:layout_height="@dimen/icon_size_medium"
+                        android:src="@android:drawable/ic_lock_silent_mode_off"
+                        app:tint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/element_spacing_medium"
+                        android:text="Loud Signal"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="@dimen/text_size_body_small"
+                        android:fontFamily="@font/google_sans_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

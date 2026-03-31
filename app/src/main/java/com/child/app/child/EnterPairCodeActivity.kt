@@ -125,7 +125,8 @@ class EnterPairCodeActivity : AppCompatActivity() {
             .addOnSuccessListener {
                 val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
                 prefs.edit()
-                    .putString("role", "child")
+                    .putString("user_role", "child")
+                    .putBoolean("is_paired", true)
                     .putString("childUid", childId)
                     .putString("parentUid", parentId)
                     .apply()

@@ -1,6 +1,7 @@
 package com.child.app.parent
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -16,6 +17,7 @@ import com.child.app.*
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -30,7 +32,11 @@ class ParentDashboardActivity : AppCompatActivity() {
     private var selectedChildUid: String? = null
     private var miniMap: GoogleMap? = null
     private var locationListener: ListenerRegistration? = null
+    private var geofenceListener: ListenerRegistration? = null
     private var usageListener: ListenerRegistration? = null
+    private var alertsListener: ListenerRegistration? = null
+    private var lastLatLng: LatLng? = null
+    private var geofenceData: Pair<LatLng, Double>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -59,8 +65,17 @@ class ParentDashboardActivity : AppCompatActivity() {
         setupNavigation()
         setupDashboardActions()
         setupMiniMap()
+        checkNotificationPermission()
         
         fetchFirstChild(user.uid)
+    }
+
+    private fun checkNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
     }
 
     private fun setupMiniMap() {
@@ -89,7 +104,91 @@ class ParentDashboardActivity : AppCompatActivity() {
                     selectedChildUid?.let { uid ->
                         listenToChildUsage(uid)
                         listenToChildLocation(uid)
+                        listenToGeofence(uid)
+                        listenToAlerts(uid)
                     }
+                }
+            }
+    }
+
+    private fun listenToAlerts(childId: String) {
+        alertsListener?.remove()
+        
+        // Use a more reliable listener for the alerts history to catch everything
+        alertsListener = FirebaseFirestore.getInstance()
+            .collection("alerts")
+            .document(childId)
+            .collection("history")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(1)
+            .addSnapshotListener { snapshot, e ->
+                if (e != null || snapshot == null || snapshot.isEmpty) return@addSnapshotListener
+                
+                val doc = snapshot.documents[0]
+                val timestamp = doc.getLong("timestamp") ?: 0L
+                val type = doc.getString("type") ?: "Alert"
+                val message = doc.getString("message") ?: ""
+                
+                // If it's a new alert (within the last 30 seconds)
+                if (System.currentTimeMillis() - timestamp < 30000) {
+                    showLocalNotification(type, message)
+                }
+            }
+    }
+
+    private fun showLocalNotification(title: String, message: String) {
+        val channelId = "parent_alerts"
+        val notificationId = System.currentTimeMillis().toInt()
+
+        val notificationManager = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                channelId,
+                "Child Activity Alerts",
+                android.app.NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notifications for blocked content and sleep disturbances"
+                enableLights(true)
+                lightColor = android.graphics.Color.RED
+                enableVibration(true)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val intent = Intent(this, ParentDashboardActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            this, 0, intent,
+            android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = androidx.core.app.NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.notifications_none)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .setVibrate(longArrayOf(0, 500, 200, 500))
+            .build()
+
+        notificationManager.notify(notificationId, notification)
+    }
+
+    private fun listenToGeofence(childId: String) {
+        geofenceListener?.remove()
+        geofenceListener = FirebaseFirestore.getInstance()
+            .collection("geofences")
+            .document(childId)
+            .addSnapshotListener { snapshot, _ ->
+                if (snapshot != null && snapshot.exists()) {
+                    val lat = snapshot.getDouble("latitude") ?: return@addSnapshotListener
+                    val lng = snapshot.getDouble("longitude") ?: return@addSnapshotListener
+                    val radius = snapshot.getDouble("radius") ?: 0.0
+                    geofenceData = LatLng(lat, lng) to radius
+                    lastLatLng?.let { updateMiniMap(it) }
                 }
             }
     }
@@ -104,16 +203,42 @@ class ParentDashboardActivity : AppCompatActivity() {
                 
                 val lat = snapshot.getDouble("lat") ?: return@addSnapshotListener
                 val lng = snapshot.getDouble("lng") ?: return@addSnapshotListener
+                val battery = snapshot.getLong("batteryLevel") ?: -1L
+                val isCharging = snapshot.getBoolean("isCharging") ?: false
+                
                 val latLng = LatLng(lat, lng)
+                lastLatLng = latLng
 
-                miniMap?.let { map ->
-                    map.clear()
-                    map.addMarker(MarkerOptions().position(latLng))
-                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng, 15f))
-                }
+                updateMiniMap(latLng)
                 
                 findViewById<TextView>(R.id.txtLocationStatus)?.text = "Live Location Updated"
+                
+                val batteryText = if (battery != -1L) {
+                    "$battery% • ${if (isCharging) "Charging" else "Online"}"
+                } else {
+                    "Online"
+                }
+                findViewById<TextView>(R.id.txtBattery)?.text = batteryText
             }
+    }
+
+    private fun updateMiniMap(latLng: LatLng) {
+        miniMap?.let { map ->
+            map.clear()
+            map.addMarker(MarkerOptions().position(latLng))
+            
+            geofenceData?.let { (center, radius) ->
+                map.addCircle(
+                    CircleOptions()
+                    .center(center)
+                    .radius(radius)
+                    .strokeColor(Color.argb(100, 33, 150, 243))
+                    .fillColor(Color.argb(50, 33, 150, 243))
+                    .strokeWidth(2f))
+            }
+
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng, 15f))
+        }
     }
 
     private fun listenToChildUsage(childId: String) {
@@ -178,7 +303,6 @@ class ParentDashboardActivity : AppCompatActivity() {
     }
 
     private fun setupProfileHeader(uid: String) {
-        // Fetch parent's name from their user profile
         FirebaseFirestore.getInstance().collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
                 val parentName = doc.getString("name") ?: doc.getString("email")?.split("@")?.get(0) ?: "Parent"
@@ -213,6 +337,10 @@ class ParentDashboardActivity : AppCompatActivity() {
 
     private fun logout() {
         FirebaseAuth.getInstance().signOut()
+        
+        // Clear cached user info for fast redirect
+        getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit().clear().apply()
+
         goToLogin()
     }
 
@@ -251,6 +379,8 @@ class ParentDashboardActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         locationListener?.remove()
+        geofenceListener?.remove()
         usageListener?.remove()
+        alertsListener?.remove()
     }
 }

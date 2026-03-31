@@ -4,8 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="false">
+    android:layout_height="match_parent">
 
     <ImageView
         android:id="@+id/backgroundImageView"
@@ -25,7 +24,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="16dp"
+        android:padding="@dimen/element_spacing_medium"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -37,18 +36,18 @@
             android:contentDescription="Back"
             android:focusable="true"
             android:padding="8dp"
-            android:rotation="180"
-            android:src="@drawable/ic_chevron_right"
-            app:tint="#1D1B20" />
+            android:src="@drawable/ic_chevron_left"
+            app:tint="?attr/colorOnSurface" />
 
         <TextView
+            android:id="@+id/txtTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="Viruses &amp; risks"
-            android:textColor="#1D1B20"
-            android:textSize="18sp"
-            android:fontFamily="sans-serif-medium" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="@dimen/text_size_body_small"
+            android:fontFamily="@font/google_sans_medium" />
 
         <View
             android:layout_width="0dp"
@@ -57,15 +56,14 @@
 
         <ImageView
             android:id="@+id/btnMore"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="More options"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="12dp"
             android:src="@drawable/more_vert"
-            app:tint="#1D1B20" />
+            app:tint="?attr/colorOnSurface" />
     </LinearLayout>
 
     <!-- Main Scrollable Content -->
@@ -79,7 +77,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="@dimen/element_spacing_medium">
 
             <!-- PRE/POST SCAN VIEW -->
             <LinearLayout
@@ -99,12 +97,12 @@
                         android:layout_height="wrap_content"
                         android:text="Secure"
                         android:textColor="#2E7D32"
-                        android:textSize="32sp"
-                        android:fontFamily="sans-serif-black"
+                        android:textSize="@dimen/text_size_h2"
+                        android:fontFamily="@font/google_sans_medium"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintEnd_toStartOf="@id/statusBadge"
-                        android:layout_marginEnd="16dp" />
+                        android:layout_marginEnd="@dimen/element_spacing_medium" />
 
                     <TextView
                         android:id="@+id/txtStatusDesc"
@@ -112,12 +110,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="Smart Shield is monitoring suspicious activities"
-                        android:textColor="#757575"
-                        android:textSize="14sp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="@dimen/text_size_body_small"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/txtStatusTitle"
                         app:layout_constraintEnd_toStartOf="@id/statusBadge"
-                        android:layout_marginEnd="16dp" />
+                        android:layout_marginEnd="@dimen/element_spacing_medium" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/statusBadge"
@@ -127,7 +125,7 @@
                         app:cardElevation="0dp"
                         app:strokeWidth="8dp"
                         app:strokeColor="#00C853"
-                        app:cardBackgroundColor="#FFFFFF"
+                        app:cardBackgroundColor="?attr/colorSurface"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintBottom_toBottomOf="parent">
@@ -151,27 +149,27 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="32dp"
+                        android:layout_marginTop="@dimen/element_spacing_extra_large"
                         android:text="Manual optimisations"
-                        android:textColor="#757575"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="@dimen/text_size_caption"
+                        android:fontFamily="@font/google_sans_medium" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        app:cardCornerRadius="16dp"
+                        android:layout_marginTop="@dimen/element_spacing_small"
+                        app:cardCornerRadius="@dimen/card_corner_radius_large"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="#FFFFFF">
+                        app:cardBackgroundColor="?attr/colorSurface">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
-                            android:padding="16dp">
+                            android:padding="@dimen/element_spacing_medium">
 
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/imgManualIconContainer"
@@ -193,35 +191,35 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:layout_marginStart="12dp"
+                                android:layout_marginStart="@dimen/element_spacing_medium"
                                 android:orientation="vertical">
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Turn off Developer Options"
-                                    android:textColor="#1D1B20"
-                                    android:textSize="14sp"
-                                    android:fontFamily="sans-serif-medium" />
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="@dimen/text_size_body_small"
+                                    android:fontFamily="@font/google_sans_medium" />
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Improve device security."
-                                    android:textColor="#757575"
-                                    android:textSize="12sp"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="@dimen/text_size_caption"
                                     android:maxLines="1"
                                     android:ellipsize="end" />
                             </LinearLayout>
 
-                            <Button
+                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnDisableManual"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:layout_marginStart="12dp"
+                                android:layout_marginStart="@dimen/element_spacing_small"
                                 android:text="Disable"
                                 android:minHeight="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="16dp"
-                                android:textSize="13sp"
+                                android:textSize="@dimen/text_size_caption"
                                 android:textColor="#FFFFFF"
                                 app:backgroundTint="#000000"
                                 app:cornerRadius="18dp" />
@@ -255,16 +253,16 @@
                         android:layout_height="wrap_content"
                         android:text="Secure"
                         android:textColor="#2E7D32"
-                        android:textSize="28sp"
-                        android:fontFamily="sans-serif-black" />
+                        android:textSize="@dimen/text_size_h3"
+                        android:fontFamily="@font/google_sans_medium" />
                     <TextView
                         android:id="@+id/txtResultDesc"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="No risks found"
-                        android:textColor="#757575"
-                        android:textSize="13sp" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="@dimen/text_size_caption" />
                 </LinearLayout>
 
                 <FrameLayout
@@ -311,17 +309,17 @@
                             android:id="@+id/txtScanPercent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-black"
+                            android:fontFamily="@font/google_sans_medium"
                             android:text="0"
-                            android:textColor="#1D1B20"
-                            android:textSize="64sp" />
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/text_size_h1" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="-8dp"
                             android:text="%"
-                            android:textColor="#1D1B20"
-                            android:textSize="16sp" />
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/text_size_body" />
                     </LinearLayout>
 
                     <!-- Result Icon (Initially Hidden) -->
@@ -342,10 +340,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:gravity="center"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/google_sans_medium"
                 android:text="Scanning..."
-                android:textColor="#1D1B20"
-                android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/text_size_body"
                 android:visibility="gone" />
 
             <!-- SCAN RECORDS -->
@@ -355,61 +353,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_marginTop="32dp"
-                android:text="Scan records"
-                android:textColor="#757575"
-                android:textSize="13sp"
-                android:fontFamily="sans-serif-medium" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardScanRecord"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="#FFFFFF">
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="16dp">
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_toStartOf="@+id/recordSpinner"
-                        android:layout_alignParentStart="true">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Manual scan"
-                            android:textColor="#1D1B20"
-                            android:textSize="16sp"
-                            android:fontFamily="sans-serif-medium" />
-                        <TextView
-                            android:id="@+id/txtItemsScanned"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Scanned 62 items. No risky apps found."
-                            android:textColor="#757575"
-                            android:textSize="14sp" />
-                        <TextView
-                            android:id="@+id/txtScanTime"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="15:47:19"
-                            android:textColor="#9E9E9E"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                    <ProgressBar
-                        android:id="@+id/recordSpinner"
-                        style="?android:attr/progressBarStyleSmall"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:visibility="gone" />
-                </RelativeLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:text="Results"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="@dimen/text_size_caption"
+                android:fontFamily="@font/google_sans_medium" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvMaliciousApps"
@@ -428,33 +375,33 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:padding="@dimen/element_spacing_medium"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnScan"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="@dimen/button_height"
             android:text="Scan Again"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
+            android:textSize="@dimen/text_size_body"
             android:textStyle="bold"
             app:backgroundTint="#64B5F6"
-            app:cornerRadius="28dp" />
+            app:cornerRadius="@dimen/button_corner_radius" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancel"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="@dimen/button_height"
             android:text="Cancel"
             android:textAllCaps="false"
-            android:textColor="#1D1B20"
-            android:textSize="16sp"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="@dimen/text_size_body"
             android:textStyle="bold"
             android:visibility="gone"
             style="@style/Widget.Material3.Button.TonalButton"
-            app:cornerRadius="28dp" />
+            app:cornerRadius="@dimen/button_corner_radius" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

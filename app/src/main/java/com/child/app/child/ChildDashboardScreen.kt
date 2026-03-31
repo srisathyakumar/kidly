@@ -2,6 +2,11 @@ package com.child.app.child
 
 import android.content.Intent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
@@ -47,7 +53,12 @@ enum class DashboardTab {
 }
 
 @Composable
-fun ChildDashboardScreen(viewModel: ChildDashboardViewModel = viewModel()) {
+fun ChildDashboardScreen(
+    viewModel: ChildDashboardViewModel = viewModel(),
+    onNavigateToStats: () -> Unit = {},
+    onNavigateToLocation: () -> Unit = {},
+    onNavigateToChat: () -> Unit = {}
+) {
     var currentTab by remember { mutableStateOf(DashboardTab.Stats) }
     val context = LocalContext.current
 
@@ -55,46 +66,94 @@ fun ChildDashboardScreen(viewModel: ChildDashboardViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize(),
         color = GhostGray
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-        ) {
-            HeaderSection(viewModel, currentTab) { tab ->
-                when (tab) {
-                    DashboardTab.Risks -> {
-                        context.startActivity(Intent(context, MaliciousAppActivity::class.java))
+        Box(modifier = Modifier.fillMaxSize()) {
+            // ── Main scrollable content ──────────────────────────────────
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+            ) {
+                HeaderSection(viewModel, currentTab) { tab ->
+                    when (tab) {
+                        DashboardTab.Stats -> {
+                            currentTab = DashboardTab.Stats
+                        }
+                        DashboardTab.Risks -> {
+                            context.startActivity(Intent(context, MaliciousAppActivity::class.java))
+                        }
+                        DashboardTab.Location -> {
+                            onNavigateToLocation()
+                        }
+                        DashboardTab.Profile -> {
+                            context.startActivity(Intent(context, ProfileActivity::class.java))
+                        }
                     }
-                    DashboardTab.Location -> {
-                        context.startActivity(Intent(context, ChildLocationActivity::class.java))
-                    }
-                    DashboardTab.Stats -> {
-                        currentTab = DashboardTab.Stats
-                    }
-                    DashboardTab.Profile -> {
-                        context.startActivity(Intent(context, ProfileActivity::class.java))
+                }
+
+                Crossfade(targetState = currentTab, label = "TabTransition") { tab ->
+                    when (tab) {
+                        DashboardTab.Stats -> {
+                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                SafetyScoreCardSection(viewModel)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                StatsCard(viewModel)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                AppAnalysisCardSection(viewModel)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                SleepAnalysisCardSection(viewModel)
+                                // Extra bottom space so FAB doesn't overlap last card
+                                Spacer(modifier = Modifier.height(96.dp))
+                            }
+                        }
+                        else -> { /* Risks and Location handled by Activities */ }
                     }
                 }
             }
-            
-            Crossfade(targetState = currentTab, label = "TabTransition") { tab ->
-                when (tab) {
-                    DashboardTab.Stats -> {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                            SafetyScoreCardSection(viewModel)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            StatsCard(viewModel)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            AppAnalysisCardSection(viewModel)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            SleepAnalysisCardSection(viewModel)
-                            Spacer(modifier = Modifier.height(24.dp))
-                        }
-                    }
-                    else -> { /* Risks and Location handled by Activities */ }
+
+            // ── Floating Chat Button ─────────────────────────────────────
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 28.dp)
+                    .navigationBarsPadding()
+            ) {
+                FloatingActionButton(
+                    onClick = onNavigateToChat,
+                    modifier = Modifier.size(62.dp),
+                    shape = CircleShape,
+                    containerColor = Color.Black,
+                    contentColor = Color.White,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 6.dp,
+                        pressedElevation = 10.dp
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Chat,
+                        contentDescription = "Chat with Safety Assistant",
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SOSButton(onSOSClick: () -> Unit) {
+    Button(
+        onClick = onSOSClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(56.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+        shape = RoundedCornerShape(28.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+    ) {
+        Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text("SEND SOS ALERT", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
@@ -108,23 +167,23 @@ fun HeaderSection(
     val letter by viewModel.avatarLetter
     val color by viewModel.avatarColor
     val profileImage by viewModel.profileImageUrl
-    val isOffline by viewModel.isOffline
     
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 28.dp, top = 24.dp, bottom = 24.dp), // Increased vertical padding
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Spacer(modifier = Modifier.width(6.dp))
         // User Profile Tab
         Row(
             modifier = Modifier
-                .offset(x = 3.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.White)
-                .padding(4.dp)
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.Transparent)
                 .clickable { onTabSelected(DashboardTab.Profile) },
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
@@ -141,43 +200,7 @@ fun HeaderSection(
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                name,
-                color = TextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(end = 16.dp)
-            )
-        }
-
-        if (isOffline) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Surface(
-                color = Color(0xFFFFEBEE),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(24.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(Color.Red)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "Offline",
-                        color = Color(0xFFC62828),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         }
@@ -186,7 +209,6 @@ fun HeaderSection(
 
         // Action Buttons
         Row(
-            modifier = Modifier.offset(x = (-3).dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             HeaderIconButton(
@@ -200,6 +222,25 @@ fun HeaderSection(
                 iconRes = R.drawable.location, 
                 isSelected = currentTab == DashboardTab.Location
             ) { onTabSelected(DashboardTab.Location) }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // SOS Button in Header
+            Box(
+                modifier = Modifier
+                    .size(width = 60.dp, height = 40.dp) // Reduced from 69x48
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFFD32F2F))
+                    .clickable { viewModel.sendSOS() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "SOS",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            }
         }
     }
 }
@@ -208,7 +249,7 @@ fun HeaderSection(
 fun HeaderIconButton(iconRes: Int, isSelected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(40.dp) // Reduced from 48dp
             .clip(CircleShape)
             .background(if (isSelected) TextPrimary else Color.White)
             .clickable { onClick() },
@@ -217,7 +258,7 @@ fun HeaderIconButton(iconRes: Int, isSelected: Boolean, onClick: () -> Unit) {
         Icon(
             painter = painterResource(id = iconRes),
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(20.dp), // Reduced from 24dp
             tint = if (isSelected) Color.White else TextPrimary
         )
     }
@@ -225,11 +266,12 @@ fun HeaderIconButton(iconRes: Int, isSelected: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun StatsCard(viewModel: ChildDashboardViewModel) {
+    val context = LocalContext.current
     val screenTime by viewModel.screenTimeToday
+    val comparison by viewModel.screenTimeComparison
     val lastUpdated by viewModel.lastUpdated
     val hourlyData = viewModel.hourlyUsage
     val appsData = viewModel.topAppsUsage
-    val selectedTab by viewModel.selectedTab
 
     Card(
         modifier = Modifier
@@ -241,88 +283,50 @@ fun StatsCard(viewModel: ChildDashboardViewModel) {
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             // Header
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "Screen time today",
-                    color = TextPrimary, 
-                    fontSize = 14.sp, 
+                    text = "Today usage",
+                    color = TextPrimary,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(lastUpdated, color = TextTertiary, fontSize = 12.sp)
             }
-            
-            // Large Time and Toggle
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column {
-                    Text(
-                        text = screenTime, 
-                        color = TextPrimary, 
-                        fontSize = 32.sp, 
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = "4 h 35 m less than yesterday", 
-                        color = TextTertiary, 
-                        fontSize = 13.sp, 
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Time + Comparison
+            Column {
+                Text(
+                    text = screenTime,
+                    color = TextPrimary,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 
-                // Toggle Button
-                Row(
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .background(GhostGray)
-                        .padding(2.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(17.dp))
-                            .background(if (selectedTab == "DAY") Color.White else Color.Transparent)
-                            .clickable { viewModel.onTabSelected("DAY") }
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "DAY", 
-                            color = if (selectedTab == "DAY") TextPrimary else TextTertiary, 
-                            fontSize = 11.sp, 
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(17.dp))
-                            .background(if (selectedTab == "WEEK") Color.White else Color.Transparent)
-                            .clickable { viewModel.onTabSelected("WEEK") }
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "WEEK", 
-                            color = if (selectedTab == "WEEK") TextPrimary else TextTertiary, 
-                            fontSize = 11.sp, 
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                // Detailed comparison text: e.g. "↓ 22% (3 h 48 m) less than yesterday"
+                // The ViewModel currently provides "$diffStr more/less than yesterday"
+                // We'll use the simplified version for now or we'd need to update ViewModel
+                Text(
+                    text = comparison,
+                    color = TextTertiary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             // By Hour Chart
             Text("By hour", color = TextSecondary, fontSize = 13.sp)
-            
-            Box(modifier = Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp)) {
+
+            Box(modifier = Modifier.fillMaxWidth().height(150.dp).padding(top = 12.dp)) {
                 // Background Grid
-                Canvas(modifier = Modifier.fillMaxSize().padding(end = 45.dp, bottom = 22.dp)) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(end = 48.dp, bottom = 24.dp)) {
                     val lineCount = 3
                     val spacing = size.height / (lineCount - 1)
                     for (i in 0 until lineCount) {
@@ -332,72 +336,71 @@ fun StatsCard(viewModel: ChildDashboardViewModel) {
                 }
 
                 // Bars
-                Row(modifier = Modifier.fillMaxSize().padding(end = 45.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val maxVal = (hourlyData.maxOrNull() ?: 1f).coerceAtLeast(if (selectedTab == "DAY") 60f else 6f)
-                    val barWidth = if (selectedTab == "DAY") 4.5.dp else 12.dp
-                    
-                    repeat(hourlyData.size) { i ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(end = 48.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val maxVal = (hourlyData.maxOrNull() ?: 1f).coerceAtLeast(40f)
+                    repeat(24) { i ->
                         val value = hourlyData.getOrNull(i) ?: 0f
                         Box(
                             modifier = Modifier
-                                .width(barWidth)
+                                .width(6.dp)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(1.dp))
+                                .clip(RoundedCornerShape(3.dp))
                                 .background(BarBackground)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .fillMaxHeight((value / maxVal).coerceIn(0f, 1f))
-                                    .align(Alignment.BottomCenter)
-                                    .background(AppGreen)
-                            )
+                            if (value > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight((value / maxVal).coerceIn(0.1f, 1f))
+                                        .align(Alignment.BottomCenter)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(AppGreen)
+                                )
+                            }
                         }
                     }
                 }
-                
+
                 // X-Axis Labels
-                Row(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(end = 45.dp)) {
-                    if (selectedTab == "DAY") {
-                        Text("0:00", color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                        Text("6:00", color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text("12:00", color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text("18:00", color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text("24:00", color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    } else {
-                        val days = listOf("M", "T", "W", "T", "F", "S", "S")
-                        days.forEach { day ->
-                            Text(day, color = TextTertiary, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        }
-                    }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(end = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("0:00", color = TextTertiary, fontSize = 9.sp)
+                    Text("6:00", color = TextTertiary, fontSize = 9.sp)
+                    Text("12:00", color = TextTertiary, fontSize = 9.sp)
+                    Text("18:00", color = TextTertiary, fontSize = 9.sp)
+                    Text("24:00", color = TextTertiary, fontSize = 9.sp)
                 }
-                
+
                 // Y-Axis Labels
                 Column(
-                    modifier = Modifier.align(Alignment.TopEnd).height(128.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End
                 ) {
-                    if (selectedTab == "DAY") {
-                        Text("1 h", color = TextTertiary, fontSize = 11.sp)
-                        Text("30 min", color = TextTertiary, fontSize = 11.sp)
-                        Text("0 min", color = TextTertiary, fontSize = 11.sp)
-                    } else {
-                        Text("8 h", color = TextTertiary, fontSize = 11.sp)
-                        Text("4 h", color = TextTertiary, fontSize = 11.sp)
-                        Text("0 h", color = TextTertiary, fontSize = 11.sp)
-                    }
+                    Text("1h", color = TextTertiary, fontSize = 11.sp)
+                    Text("30 min", color = TextTertiary, fontSize = 11.sp)
+                    Text("0 min", color = TextTertiary, fontSize = 11.sp)
                 }
             }
 
             Spacer(modifier = Modifier.height(36.dp))
-            
+
             // By App Chart
             Text("By app", color = TextSecondary, fontSize = 13.sp)
 
-            Box(modifier = Modifier.fillMaxWidth().height(170.dp).padding(top = 8.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(180.dp).padding(top = 12.dp)) {
                 // Background Grid
-                Canvas(modifier = Modifier.fillMaxSize().padding(end = 45.dp, bottom = 42.dp)) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(end = 48.dp, bottom = 52.dp)) {
                     val lineCount = 3
                     val spacing = size.height / (lineCount - 1)
                     for (i in 0 until lineCount) {
@@ -407,30 +410,47 @@ fun StatsCard(viewModel: ChildDashboardViewModel) {
                 }
 
                 // Bars
-                Row(modifier = Modifier.fillMaxSize().padding(end = 45.dp, bottom = 42.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val maxAppVal = (appsData.maxOfOrNull { it.minutes } ?: 1f).coerceAtLeast(120f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(end = 48.dp, bottom = 52.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val maxAppVal = (appsData.maxOfOrNull { it.minutes } ?: 1f).coerceAtLeast(60f)
                     repeat(6) { i ->
                         val appUsage = appsData.getOrNull(i)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxHeight()) {
-                            Box(
-                                modifier = Modifier
-                                    .width(34.dp)
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(BarBackground)
-                            ) {
-                                appUsage?.let {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .fillMaxHeight((it.minutes / maxAppVal).coerceIn(0f, 1f))
-                                            .align(Alignment.BottomCenter)
-                                            .background(AppGreen)
-                                    )
-                                }
+                        Box(
+                            modifier = Modifier
+                                .width(34.dp)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(BarBackground)
+                        ) {
+                            appUsage?.let {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight((it.minutes / maxAppVal).coerceIn(0.1f, 1f))
+                                        .align(Alignment.BottomCenter)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(AppGreen)
+                                )
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            // App Icon
+                        }
+                    }
+                }
+                
+                // App Icons below bars
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(end = 48.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    repeat(6) { i ->
+                        val appUsage = appsData.getOrNull(i)
+                        Box(modifier = Modifier.width(34.dp), contentAlignment = Alignment.Center) {
                             appUsage?.icon?.let { icon ->
                                 Image(
                                     bitmap = icon.toBitmap().asImageBitmap(),
@@ -438,32 +458,34 @@ fun StatsCard(viewModel: ChildDashboardViewModel) {
                                     modifier = Modifier.size(24.dp).clip(CircleShape),
                                     contentScale = ContentScale.Crop
                                 )
-                            } ?: Box(modifier = Modifier.size(24.dp))
+                            } ?: Spacer(modifier = Modifier.size(24.dp))
                         }
                     }
                 }
-                
+
                 // Y-Axis Labels
                 Column(
-                    modifier = Modifier.align(Alignment.TopEnd).height(128.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(bottom = 52.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End
                 ) {
-                    Text("2 h", color = TextTertiary, fontSize = 11.sp)
                     Text("1 h", color = TextTertiary, fontSize = 11.sp)
+                    Text("30 min", color = TextTertiary, fontSize = 11.sp)
                     Text("0 min", color = TextTertiary, fontSize = 11.sp)
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = GhostGray, thickness = 1.dp)
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             // Footer
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { /* Details Navigation */ },
+                    .clickable { 
+                        context.startActivity(Intent(context, UsageDetailActivity::class.java))
+                    },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -474,6 +496,56 @@ fun StatsCard(viewModel: ChildDashboardViewModel) {
                     tint = TextTertiary,
                     modifier = Modifier.size(24.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoricalUsageCard(dateText: String, timeText: String, subtitle: String, lastUpdated: String) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(dateText, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(lastUpdated, color = TextTertiary, fontSize = 12.sp)
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text(timeText, color = TextPrimary, fontSize = 32.sp, fontWeight = FontWeight.Medium)
+                    Text(subtitle, color = TextTertiary, fontSize = 13.sp)
+                }
+                
+                // Toggle Button (Static for history usually)
+                Row(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(GhostGray)
+                        .padding(2.dp)
+                ) {
+                    listOf("DAY", "WEEK", "MONTH").forEach { tab ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(17.dp))
+                                .background(if (tab == "DAY") Color.White else Color.Transparent)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(tab, color = if (tab == "DAY") TextPrimary else TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
     }

@@ -95,70 +95,94 @@ object UsageHelper {
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val usageMap = mutableMapOf<String, Long>()
         val bucketUsage = FloatArray(bucketCount)
+        val appPkg = context.packageName
         
+        // Use queryEvents for high precision usage calculation
         val events = try {
             usm.queryEvents(startTime, endTime)
         } catch (e: Exception) {
             null
-        } ?: return PeriodicUsageData(0, emptyMap(), bucketUsage, emptyMap())
+        }
 
-        val event = UsageEvents.Event()
-        
-        val activeActivities = mutableMapOf<String, MutableSet<String>>()
-        val pkgStartTime = mutableMapOf<String, Long>()
-        var isScreenOn = true 
+        if (events != null) {
+            val event = UsageEvents.Event()
+            val pkgStartTime = mutableMapOf<String, Long>()
+            val activeActivities = mutableMapOf<String, MutableSet<String>>()
+            var isScreenOn = true 
 
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            val pkg = event.packageName
-            val clazz = event.className ?: ""
-            val time = event.timeStamp
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                val pkg = event.packageName
+                if (pkg.contains("launcher", ignoreCase = true)) continue
+                
+                val time = event.timeStamp
+                val clazz = event.className ?: ""
 
-            when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    val set = activeActivities.getOrPut(pkg) { mutableSetOf() }
-                    if (set.isEmpty() && isScreenOn) {
-                        pkgStartTime[pkg] = time
+                when (event.eventType) {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> {
+                        val set = activeActivities.getOrPut(pkg) { mutableSetOf() }
+                        if (set.isEmpty() && isScreenOn) {
+                            pkgStartTime[pkg] = time
+                        }
+                        set.add(clazz)
                     }
-                    set.add(clazz)
-                }
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    activeActivities[pkg]?.let { set ->
-                        set.remove(clazz)
-                        if (set.isEmpty()) {
-                            pkgStartTime.remove(pkg)?.let { start ->
-                                distributeTimeToBuckets(usageMap, bucketUsage, pkg, start, time, startTime, endTime, bucketSize)
+                    UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                        activeActivities[pkg]?.let { set ->
+                            set.remove(clazz)
+                            if (set.isEmpty()) {
+                                pkgStartTime.remove(pkg)?.let { start ->
+                                    val duration = time - start
+                                    if (duration > 0) {
+                                        usageMap[pkg] = (usageMap[pkg] ?: 0L) + duration
+                                        updateBucketOnly(bucketUsage, start, time, startTime, endTime, bucketSize)
+                                    }
+                                }
                             }
                         }
                     }
-                }
-                UsageEvents.Event.SCREEN_INTERACTIVE -> {
-                    isScreenOn = true
-                    for ((p, activities) in activeActivities) {
-                        if (activities.isNotEmpty()) pkgStartTime[p] = time
+                    UsageEvents.Event.SCREEN_INTERACTIVE -> {
+                        isScreenOn = true
+                        for ((p, activities) in activeActivities) {
+                            if (activities.isNotEmpty()) pkgStartTime[p] = time
+                        }
                     }
-                }
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    isScreenOn = false
-                    for ((p, start) in pkgStartTime) {
-                        distributeTimeToBuckets(usageMap, bucketUsage, p, start, time, startTime, endTime, bucketSize)
+                    UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                        isScreenOn = false
+                        for ((p, start) in pkgStartTime) {
+                            val duration = time - start
+                            if (duration > 0) {
+                                usageMap[p] = (usageMap[p] ?: 0L) + duration
+                                updateBucketOnly(bucketUsage, start, time, startTime, endTime, bucketSize)
+                            }
+                        }
+                        pkgStartTime.clear()
                     }
-                    pkgStartTime.clear()
                 }
             }
-        }
-
-        if (isScreenOn) {
+            
+            // Handle apps still in foreground at endTime
+            val finalTime = minOf(System.currentTimeMillis(), endTime)
             for ((p, start) in pkgStartTime) {
-                distributeTimeToBuckets(usageMap, bucketUsage, p, start, endTime, startTime, endTime, bucketSize)
+                val duration = finalTime - start
+                if (duration > 0) {
+                    usageMap[p] = (usageMap[p] ?: 0L) + duration
+                    updateBucketOnly(bucketUsage, start, finalTime, startTime, endTime, bucketSize)
+                }
             }
         }
 
-        val launcherPkg = getLauncherPackageName(context)
-        val filteredAppUsage = usageMap.filter { (pkg, time) ->
-            pkg != launcherPkg && !pkg.contains("launcher", ignoreCase = true) && time > 0
+        // Fallback to Aggregate Stats if events were empty (sometimes happens on older devices/specific conditions)
+        if (usageMap.isEmpty()) {
+            val statsMap = usm.queryAndAggregateUsageStats(startTime, endTime)
+            for ((pkg, stat) in statsMap) {
+                if (pkg == appPkg || pkg.contains("launcher", ignoreCase = true)) continue
+                if (stat.totalTimeInForeground > 0) {
+                    usageMap[pkg] = stat.totalTimeInForeground
+                }
+            }
         }
 
+        val filteredAppUsage = usageMap.filter { it.value > 0 }
         val categoryMap = categorizeApps(context, filteredAppUsage)
 
         return PeriodicUsageData(
@@ -169,29 +193,25 @@ object UsageHelper {
         )
     }
 
-    private fun distributeTimeToBuckets(
-        usageMap: MutableMap<String, Long>,
+    private fun updateBucketOnly(
         bucketUsage: FloatArray,
-        pkg: String,
         start: Long,
         end: Long,
         baseTime: Long,
         maxTime: Long,
         bucketSize: Long
     ) {
-        if (end <= start) return
+        if (end <= start || bucketUsage.isEmpty()) return
         
-        usageMap[pkg] = (usageMap[pkg] ?: 0L) + (end - start)
+        var current = maxOf(start, baseTime)
+        val finalEnd = minOf(end, maxTime)
         
-        if (bucketUsage.isEmpty()) return
-
-        var current = start
-        while (current < end) {
+        while (current < finalEnd) {
             val currentBucket = ((current - baseTime) / bucketSize).toInt()
             if (currentBucket < 0 || currentBucket >= bucketUsage.size) break
             
             val nextBucketStart = baseTime + (currentBucket + 1) * bucketSize
-            val segmentEnd = minOf(end, nextBucketStart)
+            val segmentEnd = minOf(finalEnd, nextBucketStart)
             
             val durationValue = (segmentEnd - current) / (if (bucketSize == 3600000L) 60000f else 3600000f)
             bucketUsage[currentBucket] += durationValue

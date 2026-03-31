@@ -127,6 +127,16 @@ class RegisterActivity : AppCompatActivity() {
             }
     }
 
+    private fun saveUserRoleLocally(role: String) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putString("user_role", role).apply()
+    }
+
+    private fun savePairingStatusLocally(isPaired: Boolean) {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("is_paired", isPaired).apply()
+    }
+
     private fun saveUserToFirestore(uid: String, name: String, email: String, role: String) {
         // Generate a random dynamic color for the profile background
         val randomColor = String.format("#%06X", 0xFFFFFF and Color.rgb(
@@ -143,6 +153,9 @@ class RegisterActivity : AppCompatActivity() {
         )
         firestore.collection("users").document(uid).set(userMap)
             .addOnSuccessListener {
+                saveUserRoleLocally(role)
+                savePairingStatusLocally(false) // New registered user is not paired yet
+
                 Toast.makeText(this, "Registered Successfully", Toast.LENGTH_SHORT).show()
                 val intent = when (role) {
                     "parent" -> Intent(this, GeneratePairCodeActivity::class.java)

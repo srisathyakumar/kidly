@@ -56,7 +56,7 @@
                     android:text="Satya"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="@dimen/text_size_body_small"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/google_sans_medium" />
 
                 <ImageView
                     android:layout_width="@dimen/element_spacing_medium"
@@ -116,7 +116,7 @@
                 android:text="Dashboard"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="@dimen/text_size_h2"
-                android:fontFamily="sans-serif-black"
+                android:fontFamily="@font/google_sans_medium"
                 android:layout_marginBottom="@dimen/element_spacing_large"/>
 
             <!-- Usage Summary Card (Hero Card) -->
@@ -146,7 +146,7 @@
                         android:textSize="@dimen/text_size_caption"
                         android:textAllCaps="true"
                         android:letterSpacing="0.15"
-                        android:fontFamily="sans-serif-medium" />
+                        android:fontFamily="@font/google_sans_medium" />
 
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -165,7 +165,7 @@
                                 android:text="2h 15m"
                                 android:textColor="?attr/colorOnPrimaryContainer"
                                 android:textSize="@dimen/text_size_h1"
-                                android:fontFamily="sans-serif-light" />
+                                android:fontFamily="@font/google_sans_medium" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -188,7 +188,7 @@
                             app:iconTint="?attr/colorOnPrimaryContainer"
                             android:rotation="270"
                             style="@style/Widget.Material3.Button.TonalButton"
-                            app:cornerRadius="@dimen/element_spacing_large"
+                            app:cornerRadius="@dimen/button_corner_radius"
                             android:contentDescription="View Stats" />
                     </RelativeLayout>
                 </LinearLayout>
@@ -253,7 +253,7 @@
                                 android:text="Last Location"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="@dimen/text_size_body"
-                                android:fontFamily="sans-serif-medium" />
+                                android:fontFamily="@font/google_sans_medium" />
                             <TextView
                                 android:id="@+id/txtLocationStatus"
                                 android:layout_width="wrap_content"
@@ -281,7 +281,7 @@
                 android:text="Device Controls"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="@dimen/text_size_body"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/google_sans_medium"
                 android:layout_marginBottom="@dimen/element_spacing_medium"
                 android:layout_marginStart="4dp"/>
 
@@ -335,7 +335,7 @@
                                 android:text="Samsung Galaxy S21"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="@dimen/text_size_body"
-                                android:fontFamily="sans-serif-medium" />
+                                android:fontFamily="@font/google_sans_medium" />
 
                             <TextView
                                 android:id="@+id/txtBattery"
@@ -375,7 +375,7 @@
                             android:layout_marginEnd="@dimen/element_spacing_small"
                             android:text="Daily limits"
                             app:icon="@android:drawable/ic_menu_recent_history"
-                            app:cornerRadius="@dimen/element_spacing_medium"/>
+                            app:cornerRadius="@dimen/button_corner_radius"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnBedtime"
@@ -386,7 +386,7 @@
                             android:layout_marginStart="@dimen/element_spacing_small"
                             android:text="Bedtime"
                             app:icon="@android:drawable/ic_menu_month"
-                            app:cornerRadius="@dimen/element_spacing_medium"/>
+                            app:cornerRadius="@dimen/button_corner_radius"/>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

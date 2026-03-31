@@ -2,6 +2,7 @@ package com.child.app.child
 
 import android.app.Application
 import android.util.Log
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
@@ -30,8 +31,8 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
     val profileImageUrl = mutableStateOf<String?>(null)
     
     val screenTimeToday = mutableStateOf("0 min")
+    val screenTimeComparison = mutableStateOf("Calculating...")
     val lastUpdated = mutableStateOf("Last updated: --:--")
-    val comparisonText = mutableStateOf("Calculating...")
     
     val hourlyUsage = mutableStateListOf<Float>()
     val topAppsUsage = mutableStateListOf<AppUsage>()
@@ -39,17 +40,17 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
     val selectedTab = mutableStateOf("DAY")
 
     // ── Additional Stats state ───────────────────────────────────────────────
-    val sleepDisturbances = mutableStateOf(0)
+    val sleepDisturbances = mutableIntStateOf(0)
     val sleepHourlyUsage = mutableStateListOf<Float>()
-    val behaviourAlerts = mutableStateOf(0)
+    val behaviourAlerts = mutableIntStateOf(0)
     
-    val safetyScore = mutableStateOf(100)
+    val safetyScore = mutableIntStateOf(100)
     val safetyStatus = mutableStateOf("Healthy")
     val isHighlyAtRisk = mutableStateOf(false)
 
     // ── App Analysis Card state ──────────────────────────────────────────────
-    /** Filter for the App Analysis card: "DAY", "WEEK", or "MONTH" */
-    val analysisFilter = mutableStateOf("DAY")
+    /** Filter for the App Analysis card: "WEEK", or "MONTH" */
+    val analysisFilter = mutableStateOf("WEEK")
 
     /** Category → total milliseconds snapshot for the donut chart */
     val categoryUsageMap = mutableStateOf<Map<String, Long>>(emptyMap())
@@ -68,10 +69,24 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
     private fun observeNetwork() {
         viewModelScope.launch {
             networkMonitor.isOnline.collectLatest { isOnline ->
+                val wasOffline = isOffline.value
                 isOffline.value = !isOnline
                 if (isOnline) {
                     // Refresh profile when back online to ensure data freshness
                     loadProfile()
+                    if (wasOffline) {
+                        com.child.app.utils.NotificationHelper.showNotification(
+                            getApplication(),
+                            "Network Restored",
+                            "The device is now back online and syncing."
+                        )
+                    }
+                } else {
+                    com.child.app.utils.NotificationHelper.showNotification(
+                        getApplication(),
+                        "Device Offline",
+                        "Internet connection lost. Usage data will sync once reconnected."
+                    )
                 }
             }
         }
@@ -115,41 +130,88 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
         updateAndSyncUsage()
     }
 
+    fun sendSOS() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val alert = mapOf(
+            "type" to "SOS",
+            "message" to "SOS! Your child needs help!",
+            "timestamp" to System.currentTimeMillis(),
+            "severity" to "Critical"
+        )
+        FirebaseFirestore.getInstance().collection("alerts").document(uid)
+            .collection("history").add(alert)
+            .addOnSuccessListener {
+                com.child.app.utils.NotificationHelper.showNotification(
+                    getApplication(),
+                    "SOS Sent",
+                    "Your parent has been notified."
+                )
+            }
+    }
+
     private fun updateAndSyncUsage() {
         val context = getApplication<Application>()
         val pm = context.packageManager
         
-        // 1. Fetch main Stats Card data (DAY/WEEK)
-        val mainUsageDataResource = when (selectedTab.value) {
-            "DAY" -> UsageHelper.getTodayUsageData(context)
-            "WEEK" -> UsageHelper.getWeeklyUsageData(context)
-            else -> UsageHelper.getTodayUsageData(context)
-        }
+        // 1. Fetch main Stats Card data (Always TODAY now)
+        val mainUsageDataResource = UsageHelper.getTodayUsageData(context)
         
         val totalMinutes = mainUsageDataResource.totalMs / 60000
         screenTimeToday.value = if (totalMinutes >= 60) "${totalMinutes / 60} h ${totalMinutes % 60} m" else "$totalMinutes min"
+        
+        // Calculate comparison
+        val yesterdayData = UsageHelper.getYesterdayUsageData(context)
+        val diffMs = mainUsageDataResource.totalMs - yesterdayData.totalMs
+        val diffMin = kotlin.math.abs(diffMs / 60000)
+        val diffStr = if (diffMin >= 60) "${diffMin / 60} h ${diffMin % 60} m" else "$diffMin m"
+        
+        val percent = if (yesterdayData.totalMs > 0) {
+            (kotlin.math.abs(diffMs).toDouble() / yesterdayData.totalMs * 100).toInt()
+        } else 0
+        
+        val arrow = if (diffMs >= 0) "↑" else "↓"
+        val label = if (diffMs >= 0) "more than yesterday" else "less than yesterday"
+        
+        val prevMs = yesterdayData.totalMs
+        val ph = prevMs / 3_600_000L
+        val pmins = (prevMs % 3_600_000L) / 60_000L
+        val prevStr = if (ph > 0) "${ph} h ${pmins} m" else "${pmins} m"
+
+        screenTimeComparison.value = if (yesterdayData.totalMs > 0) {
+            "$arrow $percent% ($prevStr) $label"
+        } else {
+            "No data for yesterday"
+        }
+
         lastUpdated.value = "Last updated: " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         
         hourlyUsage.clear()
         hourlyUsage.addAll(mainUsageDataResource.bucketUsage.toList())
 
-        // 2. Fetch App Analysis Card data (can be different filter: DAY/WEEK/MONTH)
-        val analysisDataResource = when (analysisFilter.value) {
-            "DAY" -> UsageHelper.getTodayUsageData(context)
-            "WEEK" -> UsageHelper.getWeeklyUsageData(context)
-            "MONTH" -> UsageHelper.getMonthlyUsageData(context)
-            else -> UsageHelper.getTodayUsageData(context)
+        // Top apps for the MAIN Stats Card (always based on today's data)
+        val statsCardApps = mainUsageDataResource.appUsageMap.entries.sortedByDescending { it.value }.take(6)
+        topAppsUsage.clear()
+        for (entry in statsCardApps) {
+            val icon = try { pm.getApplicationIcon(entry.key) } catch (_: Exception) { null }
+            topAppsUsage.add(AppUsage(entry.key, entry.value / 60000f, icon))
         }
 
-        // Populate Top Apps list from analysis data
+        // 2. Fetch App Analysis Card data (can be different filter: WEEK/MONTH)
+        val analysisDataResource = when (analysisFilter.value) {
+            "WEEK" -> UsageHelper.getWeeklyUsageData(context)
+            "MONTH" -> UsageHelper.getMonthlyUsageData(context)
+            else -> UsageHelper.getWeeklyUsageData(context)
+        }
+
+        // Populate analysisEntries for the App Analysis Card rows
         val sortedAnalysisApps = analysisDataResource.appUsageMap.entries.sortedByDescending { it.value }.take(10)
         analysisEntries.clear()
         for (entry in sortedAnalysisApps) {
             val appLabel = try {
                 val appInfo = pm.getApplicationInfo(entry.key, 0)
                 pm.getApplicationLabel(appInfo).toString()
-            } catch (e: Exception) { entry.key }
-            val icon = try { pm.getApplicationIcon(entry.key) } catch (e: Exception) { null }
+            } catch (_: Exception) { entry.key }
+            val icon = try { pm.getApplicationIcon(entry.key) } catch (_: Exception) { null }
             analysisEntries.add(AppAnalysisEntry(entry.key, appLabel, icon, entry.value))
         }
 
@@ -175,7 +237,7 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
             for (i in 0..5) { if (todayBuckets[i] > 0) disturbances++ }
             for (i in 22..23) { if (todayBuckets[i] > 0) disturbances++ }
         }
-        sleepDisturbances.value = disturbances
+        sleepDisturbances.intValue = disturbances
 
         // Risk detection
         val gamingRisk = GamingAnalyzer.detectRisk(todayData.categoryUsage["Games"]?.div(60000) ?: 0L)
@@ -189,7 +251,7 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
         safetyStatus.value = scoreStatus
         
         // Map status to a numeric score for the UI gauge
-        safetyScore.value = when (scoreStatus) {
+        safetyScore.intValue = when (scoreStatus) {
             "Healthy" -> 95
             "Moderate" -> 65
             "High Risk" -> 35
@@ -198,13 +260,13 @@ class ChildDashboardViewModel(application: Application) : AndroidViewModel(appli
         isHighlyAtRisk.value = scoreStatus == "High Risk"
 
         // Mock behaviour alerts based on risks
-        behaviourAlerts.value = if (isHighlyAtRisk.value) 2 else if (scoreStatus == "Moderate") 1 else 0
+        behaviourAlerts.intValue = if (isHighlyAtRisk.value) 2 else if (scoreStatus == "Moderate") 1 else 0
 
         // 4. Sync to Firestore (Daily snapshot info)
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         val syncData = mapOf(
             "totalTime" to todayData.totalMs,
-            "safetyScore" to safetyScore.value,
+            "safetyScore" to safetyScore.intValue,
             "safetyStatus" to scoreStatus,
             "lastUpdated" to System.currentTimeMillis()
         )

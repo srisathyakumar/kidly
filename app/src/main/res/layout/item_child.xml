@@ -4,8 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="8dp"
+    android:layout_marginHorizontal="@dimen/screen_padding"
+    android:layout_marginVertical="@dimen/element_spacing_small"
     app:cardCornerRadius="24dp"
     app:strokeWidth="0dp"
     app:cardElevation="0dp"
@@ -17,7 +17,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:padding="@dimen/element_spacing_medium"
         android:gravity="center_vertical">
 
         <com.google.android.material.card.MaterialCardView
@@ -33,15 +33,15 @@
                 android:gravity="center"
                 android:text="S"
                 android:textColor="?attr/colorOnPrimary"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-black" />
+                android:textSize="20sp"
+                android:fontFamily="@font/google_sans_medium" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/element_spacing_medium"
             android:orientation="vertical">
 
             <TextView
@@ -51,7 +51,7 @@
                 android:text="Satya"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
-                android:fontFamily="sans-serif-medium"/>
+                android:fontFamily="@font/google_sans_medium"/>
 
             <TextView
                 android:id="@+id/txtChildStatus"
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:text="Online • Samsung Galaxy S21"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
+                android:textSize="@dimen/text_size_body_small" />
         </LinearLayout>
 
         <ImageView

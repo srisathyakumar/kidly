@@ -4,13 +4,13 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.location.Geocoder
 import android.location.LocationManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -26,13 +26,14 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
 import com.child.app.utils.NetworkMonitor
-import com.child.app.utils.OfflineMapManager
 import kotlinx.coroutines.flow.collectLatest
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -46,11 +47,11 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
     private var mMap: GoogleMap? = null
     private var offlineMap: org.osmdroid.views.MapView? = null
     private var networkMonitor: NetworkMonitor? = null
-    private lateinit var offlineMapManager: OfflineMapManager
     
     private val firestore = FirebaseFirestore.getInstance()
     private val childId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     private var lastLatLng: LatLng? = null
+    private var geofenceData: Pair<LatLng, Double>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -58,7 +59,6 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
         setContentView(R.layout.location)
 
         networkMonitor = NetworkMonitor(this)
-        offlineMapManager = OfflineMapManager(this)
         offlineMap = findViewById(R.id.offlineMap)
         setupOfflineMap()
 
@@ -74,10 +74,6 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
 
         findViewById<View>(R.id.btnRefresh).setOnClickListener {
             handleRefreshClick()
-        }
-
-        findViewById<View>(R.id.btnGoDownload).setOnClickListener {
-            startActivity(Intent(this, DownloadMapActivity::class.java))
         }
         
         loadAvatarLetter()
@@ -109,6 +105,16 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
     private fun updateOfflineUI(latLng: LatLng) {
         val geoPoint = GeoPoint(latLng.latitude, latLng.longitude)
         offlineMap?.overlays?.clear()
+
+        geofenceData?.let { (center, radius) ->
+            val circle = Polygon()
+            circle.points = Polygon.pointsAsCircle(GeoPoint(center.latitude, center.longitude), radius)
+            circle.fillPaint.color = Color.argb(50, 33, 150, 243)
+            circle.outlinePaint.color = Color.argb(100, 33, 150, 243)
+            circle.outlinePaint.strokeWidth = 2f
+            offlineMap?.overlays?.add(circle)
+        }
+
         val marker = Marker(offlineMap)
         marker.position = geoPoint
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
@@ -201,18 +207,43 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
                         val latLng = LatLng(lat, lng)
                         lastLatLng = latLng
                         updateUI(latLng)
-                        
-                        // Automatically download map for the last known location
-                        offlineMapManager.downloadAreaAroundLocation(lat, lng)
                     }
                 }
+
+            listenToGeofence()
         }
     }
 
+    private fun listenToGeofence() {
+        if (childId.isEmpty()) return
+        firestore.collection("geofences").document(childId)
+            .addSnapshotListener { snapshot, _ ->
+                if (snapshot != null && snapshot.exists()) {
+                    val lat = snapshot.getDouble("latitude") ?: return@addSnapshotListener
+                    val lng = snapshot.getDouble("longitude") ?: return@addSnapshotListener
+                    val radius = snapshot.getDouble("radius") ?: 0.0
+                    geofenceData = LatLng(lat, lng) to radius
+                    lastLatLng?.let { updateUI(it) }
+                }
+            }
+    }
+
     private fun updateUI(latLng: LatLng) {
-        mMap?.clear()
-        mMap?.addMarker(MarkerOptions().position(latLng).title("Current Location"))
-        mMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 16f))
+        mMap?.apply {
+            clear()
+            addMarker(MarkerOptions().position(latLng).title("Current Location"))
+
+            geofenceData?.let { (center, radius) ->
+                addCircle(CircleOptions()
+                    .center(center)
+                    .radius(radius)
+                    .strokeColor(Color.argb(100, 33, 150, 243)) // Material Blue 500
+                    .fillColor(Color.argb(50, 33, 150, 243))
+                    .strokeWidth(2f))
+            }
+
+            animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 16f))
+        }
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
