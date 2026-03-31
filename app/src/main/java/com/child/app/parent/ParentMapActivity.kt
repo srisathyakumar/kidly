@@ -15,11 +15,20 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.lifecycle.lifecycleScope
+import com.child.app.utils.NetworkMonitor
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.Marker
 
 class ParentMapActivity : AppCompatActivity() {
 
     private val firestore = FirebaseFirestore.getInstance()
     private var googleMap: GoogleMap? = null
+    private var offlineMap: org.osmdroid.views.MapView? = null
+    private var networkMonitor: NetworkMonitor? = null
     private var childLatLng: LatLng? = null
     private val TAG = "ParentMapActivity"
 
@@ -35,6 +44,10 @@ class ParentMapActivity : AppCompatActivity() {
 
         setupToolbar()
         fetchChildInfo(childUid)
+
+        networkMonitor = NetworkMonitor(this)
+        offlineMap = findViewById(R.id.offlineMap)
+        setupOfflineMap()
 
         val mapFragment = supportFragmentManager
             .findFragmentById(R.id.map) as SupportMapFragment
@@ -55,6 +68,8 @@ class ParentMapActivity : AppCompatActivity() {
             childLatLng?.let { updateMap(it) }
             listenToChildLocation(childUid)
         }
+        
+        observeNetwork()
         
         findViewById<View>(R.id.btnRefresh).setOnClickListener {
             childLatLng?.let { 
@@ -123,15 +138,46 @@ class ParentMapActivity : AppCompatActivity() {
             }
     }
 
-    private fun updateMap(pos: LatLng) {
-        if (googleMap == null) {
-            Log.w(TAG, "updateMap called but googleMap is null")
-            return
+    private fun setupOfflineMap() {
+        offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        offlineMap?.setMultiTouchControls(true)
+        offlineMap?.controller?.setZoom(15.0)
+    }
+
+    private fun observeNetwork() {
+        lifecycleScope.launch {
+            networkMonitor?.isOnline?.collectLatest { isOnline ->
+                // Toggle visible map
+                findViewById<View>(R.id.map).visibility = if (isOnline) View.VISIBLE else View.GONE
+                offlineMap?.visibility = if (isOnline) View.GONE else View.VISIBLE
+                
+                if (!isOnline && childLatLng != null) {
+                    updateOfflineMap(childLatLng!!)
+                }
+            }
         }
+    }
+
+    private fun updateMap(pos: LatLng) {
+        // Update Google Map
         googleMap?.apply {
             clear()
             addMarker(MarkerOptions().position(pos).title("Child Location"))
             animateCamera(CameraUpdateFactory.newLatLngZoom(pos, 16f))
         }
+        // Update Offline Map (always keep it ready)
+        updateOfflineMap(pos)
+    }
+
+    private fun updateOfflineMap(latLng: LatLng) {
+        val geoPoint = GeoPoint(latLng.latitude, latLng.longitude)
+        offlineMap?.overlays?.clear()
+        val marker = Marker(offlineMap)
+        marker.position = geoPoint
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+        marker.title = "Child Location (Offline)"
+        offlineMap?.overlays?.add(marker)
+        offlineMap?.controller?.animateTo(geoPoint)
+        offlineMap?.invalidate()
     }
 }

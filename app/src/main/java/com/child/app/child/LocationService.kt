@@ -10,7 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -18,6 +20,8 @@ import com.child.app.R
 import com.google.android.gms.location.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.*
 
 class LocationService : Service() {
 
@@ -27,6 +31,9 @@ class LocationService : Service() {
     private val auth = FirebaseAuth.getInstance()
     private val CHANNEL_ID = "location_service_channel"
     private val TAG = "LocationService"
+    
+    private val handler = Handler(Looper.getMainLooper())
+    private var usageSyncRunnable: Runnable? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -47,79 +54,102 @@ class LocationService : Service() {
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
-        val request = LocationRequest.Builder(
-            Priority.PRIORITY_HIGH_ACCURACY,
-            10000 // 10 seconds
-        ).setMinUpdateIntervalMillis(5000)
-         .build()
-
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED || ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            // Get last location immediately
-            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                location?.let { updateFirestore(it) }
-            }
-
-            fusedLocationClient.requestLocationUpdates(
-                request,
-                locationCallback,
-                null // Uses background thread
-            )
-            Log.d(TAG, "Location updates requested")
-        } else {
-            Log.e(TAG, "Permissions not granted for service")
-            stopSelf()
-        }
+        setupLocationUpdates()
+        startUsageSyncLoop()
 
         return START_STICKY
     }
 
+    private fun setupLocationUpdates() {
+        val request = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            30000 // 30 seconds for battery efficiency
+        ).setMinUpdateIntervalMillis(15000)
+         .build()
+
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                location?.let { updateFirestoreLocation(it) }
+            }
+
+            fusedLocationClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+        }
+    }
+
+    private fun startUsageSyncLoop() {
+        usageSyncRunnable = object : Runnable {
+            override fun run() {
+                syncUsageToFirestore()
+                handler.postDelayed(this, 30000) // Sync usage every 30 seconds
+            }
+        }
+        handler.post(usageSyncRunnable!!)
+    }
+
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
-            Log.d(TAG, "onLocationResult: ${result.locations.size} locations")
             for (location in result.locations) {
-                updateFirestore(location)
+                updateFirestoreLocation(location)
             }
         }
     }
 
-    private fun updateFirestore(location: android.location.Location) {
-        val childId = auth.currentUser?.uid
-        if (childId == null) {
-            Log.e(TAG, "No user logged in, cannot update location")
-            return
-        }
-
+    private fun updateFirestoreLocation(location: android.location.Location) {
+        val childId = auth.currentUser?.uid ?: return
         val data = hashMapOf(
             "lat" to location.latitude,
             "lng" to location.longitude,
             "timestamp" to System.currentTimeMillis()
         )
 
-        firestore.collection("childLocations")
-            .document(childId)
-            .set(data)
-            .addOnSuccessListener {
-                Log.d(TAG, "Location updated in Firestore: ${location.latitude}, ${location.longitude}")
-            }
-            .addOnFailureListener { e ->
-                Log.e(TAG, "Failed to update location in Firestore", e)
-            }
-        
+        firestore.collection("childLocations").document(childId).set(data)
         geoFenceChecker.checkFence(location.latitude, location.longitude)
+    }
+
+    private fun syncUsageToFirestore() {
+        val childId = auth.currentUser?.uid ?: return
+        
+        // Use UsageHelper to get the actual data
+        try {
+            val todayData = UsageHelper.getTodayUsageData(this)
+            
+            val pm = packageManager
+            val firestoreTopApps = todayData.appUsageMap.entries
+                .sortedByDescending { it.value }
+                .take(10)
+                .map { entry ->
+                    val appLabel = try {
+                        val appInfo = pm.getApplicationInfo(entry.key, 0)
+                        pm.getApplicationLabel(appInfo).toString()
+                    } catch (e: Exception) { entry.key }
+                    
+                    mapOf(
+                        "pkg" to entry.key,
+                        "name" to appLabel,
+                        "time" to entry.value
+                    )
+                }
+
+            val syncData = mapOf(
+                "totalTime" to todayData.totalMs,
+                "topApps" to firestoreTopApps,
+                "hourlyUsage" to todayData.bucketUsage.toList(),
+                "lastUpdated" to System.currentTimeMillis(),
+                "date" to SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            )
+
+            firestore.collection("usage").document(childId).set(syncData)
+                .addOnSuccessListener { Log.d(TAG, "Background usage sync successful") }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in background usage sync", e)
+        }
     }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val serviceChannel = NotificationChannel(
                 CHANNEL_ID,
-                "Location Service Channel",
+                "Child Monitoring Active",
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(NotificationManager::class.java)
@@ -129,8 +159,8 @@ class LocationService : Service() {
 
     private fun createNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Child Control")
-            .setContentText("Location tracking is active")
+            .setContentTitle("Smart Shield Active")
+            .setContentText("Protecting your child in background")
             .setSmallIcon(R.drawable.logo)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -138,7 +168,7 @@ class LocationService : Service() {
     }
 
     override fun onDestroy() {
-        Log.d(TAG, "Service Destroyed")
+        usageSyncRunnable?.let { handler.removeCallbacks(it) }
         if (::fusedLocationClient.isInitialized) {
             fusedLocationClient.removeLocationUpdates(locationCallback)
         }

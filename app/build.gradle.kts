@@ -80,6 +80,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-base:18.5.0")
 
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 
     val workVersion = "2.9.0"
     implementation("androidx.work:work-runtime-ktx:$workVersion")

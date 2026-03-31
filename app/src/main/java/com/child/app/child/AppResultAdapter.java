@@ -21,10 +21,16 @@ public class AppResultAdapter extends ArrayAdapter<String> {
             convertView = LayoutInflater.from(getContext())
                     .inflate(R.layout.app_item, parent, false);
         }
-        TextView txtAppName = convertView.findViewById(R.id.txtAppName);
-        TextView txtRisk = convertView.findViewById(R.id.txtRisk);
-        TextView txtStatus = convertView.findViewById(R.id.txtStatus);
+        TextView txtAppName = convertView.findViewById(R.id.txtAppLabel);
+        TextView txtRisk = convertView.findViewById(R.id.txtPackageName);
+        TextView txtStatus = convertView.findViewById(R.id.txtRiskBadge);
         
+        // Hide action button if it exists in the layout as this adapter might not need it
+        View btnAction = convertView.findViewById(R.id.btnAction);
+        if (btnAction != null) {
+            btnAction.setVisibility(View.GONE);
+        }
+
         String value = getItem(position);
         if (value != null) {
             String[] parts = value.split(",");
@@ -34,16 +40,20 @@ public class AppResultAdapter extends ArrayAdapter<String> {
                 String status = parts[2];
                 txtAppName.setText(packageName);
                 txtRisk.setText("Risk: " + risk + "%");
-                txtStatus.setText("Status: " + status);
+                txtStatus.setText(status);
+                
                 if (status.equals("MALICIOUS")) {
-                    txtStatus.setTextColor(Color.RED);
+                    txtStatus.setTextColor(Color.parseColor("#E53935"));
+                    txtStatus.setBackgroundResource(R.drawable.badge_red_subtle);
                 } else {
                     txtStatus.setTextColor(Color.parseColor("#2E7D32"));
+                    txtStatus.setBackgroundResource(R.drawable.status_pill_green);
                 }
             } else {
                 txtAppName.setText(value);
                 txtRisk.setText("");
                 txtStatus.setText("");
+                txtStatus.setBackground(null);
             }
         }
         return convertView;

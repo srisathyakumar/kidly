@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.gms.maps.MapsInitializer
 import com.google.android.gms.maps.OnMapsSdkInitializedCallback
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
+import org.osmdroid.config.Configuration
 
 class ChildControlApp : Application(), OnMapsSdkInitializedCallback {
     override fun onCreate() {
@@ -12,6 +15,17 @@ class ChildControlApp : Application(), OnMapsSdkInitializedCallback {
         
         // Force Light Mode
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        
+        // OSMDroid Configuration (for offline tiles)
+        Configuration.getInstance().load(this, getSharedPreferences("osmdroid", 0))
+        Configuration.getInstance().userAgentValue = packageName
+        
+        // Enable Firestore Persistence explicitly
+        val settings = FirebaseFirestoreSettings.Builder()
+            .setPersistenceEnabled(true)
+            .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
+            .build()
+        FirebaseFirestore.getInstance().firestoreSettings = settings
         
         // Explicitly initialize Maps SDK
         MapsInitializer.initialize(applicationContext, MapsInitializer.Renderer.LATEST, this)

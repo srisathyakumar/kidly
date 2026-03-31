@@ -5,7 +5,7 @@
     android:id="@+id/mainLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FB">
+    android:background="#F2F4F7">
 
     <!-- Header -->
     <LinearLayout
@@ -112,7 +112,6 @@
             android:paddingHorizontal="16dp"
             android:paddingBottom="24dp">
 
-            <!-- Screen Time Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardUsage"
                 android:layout_width="match_parent"
@@ -125,133 +124,169 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="24dp">
+                    android:orientation="vertical">
 
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="Screen time today"
-                            android:textColor="#49454F"
-                            android:textSize="13sp" />
-                        <TextView
-                            android:id="@+id/txtLastUpdated"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:text="Last updated: 17:01"
-                            android:textColor="#938F99"
-                            android:textSize="12sp" />
-                    </RelativeLayout>
-
-                    <RelativeLayout
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp">
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="24dp">
+
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Screen time today"
+                                android:textColor="#1D1B20"
+                                android:textSize="15sp" />
+                            <TextView
+                                android:id="@+id/txtLastUpdated"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:text="Last updated: 12:39"
+                                android:textColor="#938F99"
+                                android:textSize="12sp" />
+                        </RelativeLayout>
+
+                        <RelativeLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical">
+                            android:layout_marginTop="12dp">
+
                             <TextView
                                 android:id="@+id/txtScreenTime"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="sans-serif-black"
-                                android:text="5h 16m"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="2 h 22 m"
                                 android:textColor="#1D1B20"
-                                android:textSize="32sp" />
-                            <TextView
-                                android:id="@+id/txtCategoryUsage"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="Gaming: 0m | Social: 7m"
-                                android:textColor="#938F99"
-                                android:textSize="13sp" />
-                        </LinearLayout>
+                                android:textSize="36sp" />
 
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/toggleUsageRange"
+                            <com.google.android.material.button.MaterialButtonToggleGroup
+                                android:id="@+id/toggleUsageRange"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/toggle_bg_rounded"
+                                android:padding="2dp"
+                                app:checkedButton="@+id/btnDay"
+                                app:selectionRequired="true"
+                                app:singleSelection="true">
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnDay"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="match_parent"
+                                    android:text="DAY"
+                                    android:textColor="@color/toggle_text_selector"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    app:backgroundTint="@color/toggle_bg_selector"
+                                    app:cornerRadius="18dp" />
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnWeek"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="match_parent"
+                                    android:text="WEEK"
+                                    android:textColor="@color/toggle_text_selector"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    app:backgroundTint="@color/toggle_bg_selector"
+                                    app:cornerRadius="18dp" />
+                            </com.google.android.material.button.MaterialButtonToggleGroup>
+                        </RelativeLayout>
+
+                        <TextView
+                            android:id="@+id/txtComparison"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
-                            android:layout_alignParentEnd="true"
-                            android:background="@drawable/toggle_button_bg"
-                            android:padding="2dp"
-                            app:checkedButton="@+id/btnDay"
-                            app:selectionRequired="true"
-                            app:singleSelection="true">
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnDay"
-                                style="@style/Widget.Material3.Button.TextButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="match_parent"
-                                android:text="DAY"
-                                android:textColor="@color/toggle_text_selector"
-                                android:textSize="11sp"
-                                android:textStyle="bold"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                app:backgroundTint="@color/toggle_bg_selector"
-                                app:cornerRadius="18dp" />
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnWeek"
-                                style="@style/Widget.Material3.Button.TextButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="match_parent"
-                                android:text="WEEK"
-                                android:textColor="@color/toggle_text_selector"
-                                android:textSize="11sp"
-                                android:textStyle="bold"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                app:backgroundTint="@color/toggle_bg_selector"
-                                app:cornerRadius="18dp" />
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
-                    </RelativeLayout>
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="4 h 35 m less than yesterday"
+                            android:textColor="#938F99"
+                            android:textSize="14sp" />
 
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp">
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="32dp"
                             android:text="By hour"
-                            android:textColor="#49454F"
-                            android:textSize="12sp" />
-                    </RelativeLayout>
+                            android:textColor="#1D1B20"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="13sp" />
 
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/chartByTime"
+                        <com.github.mikephil.charting.charts.BarChart
+                            android:id="@+id/chartByTime"
+                            android:layout_width="match_parent"
+                            android:layout_height="180dp"
+                            android:layout_marginTop="12dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="32dp"
+                            android:text="By app"
+                            android:textColor="#1D1B20"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="13sp" />
+
+                        <com.github.mikephil.charting.charts.BarChart
+                            android:id="@+id/chartByApp"
+                            android:layout_width="match_parent"
+                            android:layout_height="180dp"
+                            android:layout_marginTop="12dp" />
+
+                        <LinearLayout
+                            android:id="@+id/appIconsContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp" />
+
+                    </LinearLayout>
+
+                    <View
                         android:layout_width="match_parent"
-                        android:layout_height="160dp"
-                        android:layout_marginTop="8dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="24dp"
-                        android:text="By app"
-                        android:textColor="#49454F"
-                        android:textSize="12sp" />
-
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/chartByApp"
-                        android:layout_width="match_parent"
-                        android:layout_height="160dp"
-                        android:layout_marginTop="8dp" />
+                        android:layout_height="1dp"
+                        android:background="#F2F4F7"
+                        android:layout_marginHorizontal="24dp" />
 
                     <LinearLayout
-                        android:id="@+id/appIconsContainer"
+                        android:id="@+id/btnViewDetails"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="4dp" />
+                        android:padding="24dp"
+                        android:gravity="center_vertical"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="View details"
+                            android:textColor="#1D1B20"
+                            android:textSize="15sp"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="#938F99" />
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

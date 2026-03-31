@@ -57,6 +57,7 @@
         <activity android:name=".child.BlockedAppActivity" android:exported="false"/>
         <activity android:name=".child.ChildLocationActivity" android:exported="false"/>
         <activity android:name=".child.MaliciousAppActivity" android:exported="false"/>
+        <activity android:name=".child.DownloadMapActivity" android:exported="false"/>
 
         <activity android:name=".parent.ParentDashboardActivity" android:exported="false"/>
         <activity android:name=".parent.GeneratePairCodeActivity" android:exported="false"/>
@@ -125,9 +126,10 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".child.UnlockReceiver" android:exported="false">
+        <receiver android:name=".child.UnlockReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.USER_PRESENT"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
 

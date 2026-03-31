@@ -230,36 +230,78 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SCANNING VIEW -->
-            <LinearLayout
-                android:id="@+id/scanningView"
+            <!-- SCAN DASHBOARD ROOT -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/scanDashboardRoot"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center_horizontal"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:paddingTop="32dp">
+
+                <!-- Result Summary (Initially Hidden) -->
+                <LinearLayout
+                    android:id="@+id/resultSummaryLayout"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    android:alpha="0"
+                    app:layout_constraintBottom_toBottomOf="@+id/scanContainer"
+                    app:layout_constraintEnd_toStartOf="@+id/scanContainer"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="@+id/scanContainer">
+                    <TextView
+                        android:id="@+id/txtResultTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Secure"
+                        android:textColor="#2E7D32"
+                        android:textSize="28sp"
+                        android:fontFamily="sans-serif-black" />
+                    <TextView
+                        android:id="@+id/txtResultDesc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="No risks found"
+                        android:textColor="#757575"
+                        android:textSize="13sp" />
+                </LinearLayout>
 
                 <FrameLayout
                     android:id="@+id/scanContainer"
-                    android:layout_width="240dp"
-                    android:layout_height="240dp"
-                    android:layout_marginTop="40dp"
-                    android:background="@drawable/circular_bg_translucent">
+                    android:layout_width="280dp"
+                    android:layout_height="280dp"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <com.child.app.child.ScanCircleVisualizer
+                        android:id="@+id/scanCircleVisualizer"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <!-- Outer Circle Glow -->
+                    <View
+                        android:id="@+id/centerGlow"
+                        android:layout_width="220dp"
+                        android:layout_height="220dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/circular_ring_thin" />
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/scanProgressIndicator"
                         android:layout_width="220dp"
                         android:layout_height="220dp"
                         android:layout_gravity="center"
-                        android:progress="26"
-                        app:indicatorColor="#00C853"
+                        android:progress="0"
+                        app:indicatorColor="#64B5F6"
                         app:indicatorSize="220dp"
-                        app:trackColor="#E8F5E9"
+                        app:trackColor="#F2F4F7"
                         app:trackCornerRadius="12dp"
                         app:trackThickness="16dp" />
 
                     <LinearLayout
+                        android:id="@+id/percentLayout"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
@@ -270,7 +312,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-black"
-                            android:text="26"
+                            android:text="0"
                             android:textColor="#1D1B20"
                             android:textSize="64sp" />
                         <TextView
@@ -281,24 +323,37 @@
                             android:textColor="#1D1B20"
                             android:textSize="16sp" />
                     </LinearLayout>
-                </FrameLayout>
 
-                <TextView
-                    android:id="@+id/txtScanningStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="48dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Scanning: Bing"
-                    android:textColor="#1D1B20"
-                    android:textSize="18sp" />
-            </LinearLayout>
+                    <!-- Result Icon (Initially Hidden) -->
+                    <ImageView
+                        android:id="@+id/resultCheckIcon"
+                        android:layout_width="80dp"
+                        android:layout_height="80dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_lightning"
+                        android:alpha="0"
+                        app:tint="#00C853" />
+                </FrameLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <TextView
+                android:id="@+id/txtScanningStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:text="Scanning..."
+                android:textColor="#1D1B20"
+                android:textSize="16sp"
+                android:visibility="gone" />
 
             <!-- SCAN RECORDS -->
             <TextView
                 android:id="@+id/txtScanRecordsHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_marginTop="32dp"
                 android:text="Scan records"
                 android:textColor="#757575"
@@ -320,7 +375,9 @@
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:layout_toStartOf="@+id/recordSpinner"
+                        android:layout_alignParentStart="true">
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"

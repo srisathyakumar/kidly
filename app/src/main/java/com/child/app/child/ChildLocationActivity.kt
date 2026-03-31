@@ -28,6 +28,12 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.Marker
+import com.child.app.utils.NetworkMonitor
+import com.child.app.utils.OfflineMapManager
+import kotlinx.coroutines.flow.collectLatest
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +44,10 @@ import java.util.*
 class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private var mMap: GoogleMap? = null
+    private var offlineMap: org.osmdroid.views.MapView? = null
+    private var networkMonitor: NetworkMonitor? = null
+    private lateinit var offlineMapManager: OfflineMapManager
+    
     private val firestore = FirebaseFirestore.getInstance()
     private val childId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
     private var lastLatLng: LatLng? = null
@@ -46,6 +56,11 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.location)
+
+        networkMonitor = NetworkMonitor(this)
+        offlineMapManager = OfflineMapManager(this)
+        offlineMap = findViewById(R.id.offlineMap)
+        setupOfflineMap()
 
         handleWindowInsets()
 
@@ -60,8 +75,47 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
         findViewById<View>(R.id.btnRefresh).setOnClickListener {
             handleRefreshClick()
         }
+
+        findViewById<View>(R.id.btnGoDownload).setOnClickListener {
+            startActivity(Intent(this, DownloadMapActivity::class.java))
+        }
         
         loadAvatarLetter()
+        observeNetwork()
+    }
+
+    private fun setupOfflineMap() {
+        offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        offlineMap?.setMultiTouchControls(true)
+        offlineMap?.controller?.setZoom(15.0)
+    }
+
+    private fun observeNetwork() {
+        lifecycleScope.launch {
+            networkMonitor?.isOnline?.collectLatest { isOnline ->
+                // Toggle visible map
+                findViewById<View>(R.id.map).visibility = if (isOnline) View.VISIBLE else View.GONE
+                offlineMap?.visibility = if (isOnline) View.GONE else View.VISIBLE
+                
+                if (!isOnline) {
+                    lastLatLng?.let {
+                        updateOfflineUI(it)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateOfflineUI(latLng: LatLng) {
+        val geoPoint = GeoPoint(latLng.latitude, latLng.longitude)
+        offlineMap?.overlays?.clear()
+        val marker = Marker(offlineMap)
+        marker.position = geoPoint
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+        marker.title = "Current Location (Offline)"
+        offlineMap?.overlays?.add(marker)
+        offlineMap?.controller?.animateTo(geoPoint)
+        offlineMap?.invalidate()
     }
 
     private fun handleWindowInsets() {
@@ -147,6 +201,9 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
                         val latLng = LatLng(lat, lng)
                         lastLatLng = latLng
                         updateUI(latLng)
+                        
+                        // Automatically download map for the last known location
+                        offlineMapManager.downloadAreaAroundLocation(lat, lng)
                     }
                 }
         }

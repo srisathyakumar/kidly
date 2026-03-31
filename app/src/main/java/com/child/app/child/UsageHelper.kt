@@ -11,21 +11,14 @@ import java.util.*
 
 object UsageHelper {
 
-    /**
-     * Data class to hold all usage info for a single day to avoid multiple USM queries.
-     */
-    data class DayUsageData(
+    data class PeriodicUsageData(
         val totalMs: Long,
         val appUsageMap: Map<String, Long>,
-        val hourlyUsage: FloatArray, // 24 buckets of minutes
+        val bucketUsage: FloatArray, 
         val categoryUsage: Map<String, Long>
     )
 
-    /**
-     * Optimized method to get ALL usage data for today in one pass.
-     */
-    fun getTodayUsageData(context: Context): DayUsageData {
-        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    fun getTodayUsageData(context: Context): PeriodicUsageData {
         val calendar = Calendar.getInstance()
         val now = calendar.timeInMillis
         
@@ -35,11 +28,80 @@ object UsageHelper {
         calendar.set(Calendar.MILLISECOND, 0)
         val startOfDay = calendar.timeInMillis
 
-        val usageMap = mutableMapOf<String, Long>()
-        val hourlyUsage = FloatArray(24)
+        return getUsageDataForRange(context, startOfDay, now, 24, 3600000L)
+    }
+
+    fun getYesterdayUsageData(context: Context): PeriodicUsageData {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, -1)
         
-        // We query from start of day to now
-        val events = usm.queryEvents(startOfDay, now)
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfYesterday = calendar.timeInMillis
+        
+        val endOfYesterday = startOfYesterday + 86400000L - 1
+
+        return getUsageDataForRange(context, startOfYesterday, endOfYesterday, 24, 3600000L)
+    }
+
+    fun getWeeklyUsageData(context: Context): PeriodicUsageData {
+        val calendar = Calendar.getInstance()
+        val now = calendar.timeInMillis
+        
+        // Start from beginning of current week
+        calendar.set(Calendar.DAY_OF_WEEK, calendar.firstDayOfWeek)
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfWeek = calendar.timeInMillis
+
+        return getUsageDataForRange(context, startOfWeek, now, 7, 86400000L)
+    }
+
+    fun getMonthlyUsageData(context: Context): PeriodicUsageData {
+        val calendar = Calendar.getInstance()
+        val now = calendar.timeInMillis
+        
+        calendar.set(Calendar.DAY_OF_MONTH, 1)
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfMonth = calendar.timeInMillis
+        
+        val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+        return getUsageDataForRange(context, startOfMonth, now, daysInMonth, 86400000L)
+    }
+
+    fun getFilteredUsage(context: Context, startTime: Long, endTime: Long): Map<String, Long> {
+        return getUsageDataForRange(context, startTime, endTime, 1, (endTime - startTime).coerceAtLeast(1)).appUsageMap
+    }
+
+    fun getHourlyUsage(context: Context): FloatArray {
+        return getTodayUsageData(context).bucketUsage
+    }
+
+    fun getUsageDataForRange(
+        context: Context, 
+        startTime: Long, 
+        endTime: Long, 
+        bucketCount: Int, 
+        bucketSize: Long
+    ): PeriodicUsageData {
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val usageMap = mutableMapOf<String, Long>()
+        val bucketUsage = FloatArray(bucketCount)
+        
+        val events = try {
+            usm.queryEvents(startTime, endTime)
+        } catch (e: Exception) {
+            null
+        } ?: return PeriodicUsageData(0, emptyMap(), bucketUsage, emptyMap())
+
         val event = UsageEvents.Event()
         
         val activeActivities = mutableMapOf<String, MutableSet<String>>()
@@ -49,7 +111,7 @@ object UsageHelper {
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName
-            val clazz = event.className
+            val clazz = event.className ?: ""
             val time = event.timeStamp
 
             when (event.eventType) {
@@ -65,7 +127,7 @@ object UsageHelper {
                         set.remove(clazz)
                         if (set.isEmpty()) {
                             pkgStartTime.remove(pkg)?.let { start ->
-                                distributeTimeToBuckets(usageMap, hourlyUsage, pkg, start, time, startOfDay)
+                                distributeTimeToBuckets(usageMap, bucketUsage, pkg, start, time, startTime, endTime, bucketSize)
                             }
                         }
                     }
@@ -79,61 +141,60 @@ object UsageHelper {
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
                     isScreenOn = false
                     for ((p, start) in pkgStartTime) {
-                        distributeTimeToBuckets(usageMap, hourlyUsage, p, start, time, startOfDay)
+                        distributeTimeToBuckets(usageMap, bucketUsage, p, start, time, startTime, endTime, bucketSize)
                     }
                     pkgStartTime.clear()
                 }
             }
         }
 
-        // Close active sessions
         if (isScreenOn) {
             for ((p, start) in pkgStartTime) {
-                distributeTimeToBuckets(usageMap, hourlyUsage, p, start, now, startOfDay)
+                distributeTimeToBuckets(usageMap, bucketUsage, p, start, endTime, startTime, endTime, bucketSize)
             }
         }
 
-        // Filter out launchers
         val launcherPkg = getLauncherPackageName(context)
         val filteredAppUsage = usageMap.filter { (pkg, time) ->
             pkg != launcherPkg && !pkg.contains("launcher", ignoreCase = true) && time > 0
         }
 
-        // Categorize
         val categoryMap = categorizeApps(context, filteredAppUsage)
 
-        return DayUsageData(
+        return PeriodicUsageData(
             totalMs = filteredAppUsage.values.sum(),
             appUsageMap = filteredAppUsage,
-            hourlyUsage = hourlyUsage,
+            bucketUsage = bucketUsage,
             categoryUsage = categoryMap
         )
     }
 
     private fun distributeTimeToBuckets(
         usageMap: MutableMap<String, Long>,
-        hourlyUsage: FloatArray,
+        bucketUsage: FloatArray,
         pkg: String,
         start: Long,
         end: Long,
-        startOfDay: Long
+        baseTime: Long,
+        maxTime: Long,
+        bucketSize: Long
     ) {
         if (end <= start) return
         
-        // Update total app usage
         usageMap[pkg] = (usageMap[pkg] ?: 0L) + (end - start)
         
-        // Update hourly buckets
+        if (bucketUsage.isEmpty()) return
+
         var current = start
         while (current < end) {
-            val currentHour = ((current - startOfDay) / 3600000L).toInt()
-            if (currentHour < 0 || currentHour >= 24) break
+            val currentBucket = ((current - baseTime) / bucketSize).toInt()
+            if (currentBucket < 0 || currentBucket >= bucketUsage.size) break
             
-            val nextHourStart = startOfDay + (currentHour + 1) * 3600000L
-            val segmentEnd = minOf(end, nextHourStart)
+            val nextBucketStart = baseTime + (currentBucket + 1) * bucketSize
+            val segmentEnd = minOf(end, nextBucketStart)
             
-            val durationMinutes = (segmentEnd - current) / 60000f
-            hourlyUsage[currentHour] += durationMinutes
+            val durationValue = (segmentEnd - current) / (if (bucketSize == 3600000L) 60000f else 3600000f)
+            bucketUsage[currentBucket] += durationValue
             
             current = segmentEnd
         }
@@ -145,22 +206,21 @@ object UsageHelper {
         for ((pkg, time) in usageMap) {
             val category = try {
                 val appInfo = pm.getApplicationInfo(pkg, 0)
-                when (appInfo.category) {
-                    ApplicationInfo.CATEGORY_GAME -> "Games"
-                    ApplicationInfo.CATEGORY_SOCIAL -> "Social Media"
-                    ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_AUDIO -> "Entertainment"
-                    ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
-                    else -> "Others"
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    when (appInfo.category) {
+                        ApplicationInfo.CATEGORY_GAME -> "Games"
+                        ApplicationInfo.CATEGORY_SOCIAL -> "Social Media"
+                        ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_AUDIO -> "Entertainment"
+                        ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
+                        else -> "Others"
+                    }
+                } else {
+                    "Others"
                 }
             } catch (e: Exception) { "Others" }
             categoryMap[category] = (categoryMap[category] ?: 0L) + time
         }
         return categoryMap
-    }
-
-    fun getFilteredUsage(context: Context, startTime: Long, endTime: Long): Map<String, Long> {
-        // Fallback for older code if needed, but we should use getTodayUsageData
-        return emptyMap() 
     }
 
     fun getLauncherPackageName(context: Context): String? {
@@ -173,8 +233,4 @@ object UsageHelper {
         }
         return resolveInfo?.activityInfo?.packageName
     }
-
-    // Deprecated helpers to be replaced by getTodayUsageData
-    fun getHourlyUsage(context: Context): FloatArray = FloatArray(24)
-    fun getCategoryUsage(context: Context, s: Long, e: Long): Map<String, Long> = emptyMap()
 }
