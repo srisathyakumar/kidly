@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import com.child.app.utils.CryptoPrefs
 import android.util.Log
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -64,7 +65,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun tryFastRedirect(): Boolean {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = CryptoPrefs.get(this)
         val role = prefs.getString("user_role", null)
         val isPaired = prefs.getBoolean("is_paired", false)
         val hasPairingData = prefs.contains("parentUid") || prefs.contains("childUid")

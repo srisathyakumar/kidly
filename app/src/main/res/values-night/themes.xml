@@ -2,6 +2,10 @@
     <style name="Theme.ChildControl" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/kidly_blue</item>
         <item name="colorOnPrimary">#000000</item>
+
+        <!-- Google Sans Flex as default font -->
+        <item name="android:fontFamily">@font/google_sans_flex_medium</item>
+        <item name="fontFamily">@font/google_sans_flex_medium</item>
         <item name="colorSurface">@color/color_surface</item>
         <item name="colorOnSurface">@color/color_on_surface</item>
         <item name="colorSurfaceVariant">@color/color_surface_variant</item>

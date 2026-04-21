@@ -54,7 +54,7 @@
                         android:text="J"
                         android:textColor="?attr/colorOnPrimary"
                         android:textSize="48sp"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
 
                     <ImageView
                         android:id="@+id/imgProfile"
@@ -73,7 +73,7 @@
                 android:text="John Doe"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="24sp"
-                android:fontFamily="@font/google_sans_medium" />
+                android:fontFamily="@font/google_sans_flex_medium" />
 
             <TextView
                 android:id="@+id/txtEmail"

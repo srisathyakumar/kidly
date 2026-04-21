@@ -4,16 +4,21 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.location.Geocoder
 import android.location.LocationManager
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
+import android.widget.Toast
+import androidx.activity.viewModels
+import com.google.android.material.color.MaterialColors
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -29,10 +34,16 @@ import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.gms.maps.model.MapStyleOptions
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.config.Configuration as OsmConfiguration
+import androidx.preference.PreferenceManager
 import com.child.app.utils.NetworkMonitor
 import kotlinx.coroutines.flow.collectLatest
 import com.google.firebase.auth.FirebaseAuth
@@ -48,14 +59,16 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
     private var offlineMap: org.osmdroid.views.MapView? = null
     private var networkMonitor: NetworkMonitor? = null
     
-    private val firestore = FirebaseFirestore.getInstance()
-    private val childId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-    private var lastLatLng: LatLng? = null
-    private var geofenceData: Pair<LatLng, Double>? = null
+    private val viewModel: ChildLocationViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        
+        // Initialize OSMDroid configuration
+        OsmConfiguration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this))
+        OsmConfiguration.getInstance().userAgentValue = packageName
+
         setContentView(R.layout.location)
 
         networkMonitor = NetworkMonitor(this)
@@ -76,28 +89,91 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
             handleRefreshClick()
         }
         
-        loadAvatarLetter()
+        observeViewModel()
         observeNetwork()
     }
 
     private fun setupOfflineMap() {
-        offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        applyOfflineMapTileSource()
         offlineMap?.setMultiTouchControls(true)
         offlineMap?.controller?.setZoom(15.0)
+    }
+
+    /** Returns true when the current system UI is in Night/Dark mode. */
+    private fun isNightMode(): Boolean {
+        val nightMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightMask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
+     * Switches the OSMDroid offline tile source between:
+     *  - Dark mode  → CartoDB Dark Matter
+     *  - Light mode → OSM MAPNIK (default white)
+     */
+    private fun applyOfflineMapTileSource() {
+        if (isNightMode()) {
+            offlineMap?.setTileSource(CARTO_DARK_TILE_SOURCE)
+        } else {
+            offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        }
+        offlineMap?.invalidate()
+    }
+
+    /** Applies Google Maps dark/light JSON style based on current theme. */
+    private fun applyMapStyle() {
+        if (isNightMode()) {
+            try {
+                val success = mMap?.setMapStyle(
+                    MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark)
+                ) ?: false
+                if (!success) Log.e("MapDebug", "Style parsing failed.")
+            } catch (e: Exception) {
+                Log.e("MapDebug", "Can't find style. Error: ", e)
+            }
+        } else {
+            mMap?.setMapStyle(null)  // null = default white Google Maps
+        }
+    }
+
+    /** Called when the user switches dark/light mode while the activity is visible. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyMapStyle()
+        applyOfflineMapTileSource()
     }
 
     private fun observeNetwork() {
         lifecycleScope.launch {
             networkMonitor?.isOnline?.collectLatest { isOnline ->
+                Log.d("MapDebug", "Network Status: ${if (isOnline) "Online" else "Offline"}")
                 // Toggle visible map
                 findViewById<View>(R.id.map).visibility = if (isOnline) View.VISIBLE else View.GONE
                 offlineMap?.visibility = if (isOnline) View.GONE else View.VISIBLE
                 
                 if (!isOnline) {
-                    lastLatLng?.let {
+                    Toast.makeText(this@ChildLocationActivity, "Offline Mode: Showing OSM Map", Toast.LENGTH_SHORT).show()
+                    viewModel.locationState.value?.let {
                         updateOfflineUI(it)
                     }
                 }
+            }
+        }
+    }
+
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            viewModel.locationState.collectLatest { latLng ->
+                latLng?.let { updateUI(it) }
+            }
+        }
+        lifecycleScope.launch {
+            viewModel.geofenceState.collectLatest { 
+                viewModel.locationState.value?.let { latLng -> updateUI(latLng) }
+            }
+        }
+        lifecycleScope.launch {
+            viewModel.childName.collectLatest { name ->
+                findViewById<TextView>(R.id.txtAvatarLetter)?.text = name.take(1).uppercase()
             }
         }
     }
@@ -106,11 +182,13 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
         val geoPoint = GeoPoint(latLng.latitude, latLng.longitude)
         offlineMap?.overlays?.clear()
 
-        geofenceData?.let { (center, radius) ->
+        viewModel.geofenceState.value?.let { (center, radius) ->
             val circle = Polygon()
             circle.points = Polygon.pointsAsCircle(GeoPoint(center.latitude, center.longitude), radius)
-            circle.fillPaint.color = Color.argb(50, 33, 150, 243)
-            circle.outlinePaint.color = Color.argb(100, 33, 150, 243)
+            
+            val fillColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
+            circle.fillPaint.color = Color.argb(50, Color.red(fillColor), Color.green(fillColor), Color.blue(fillColor))
+            circle.outlinePaint.color = Color.argb(100, Color.red(fillColor), Color.green(fillColor), Color.blue(fillColor))
             circle.outlinePaint.strokeWidth = 2f
             offlineMap?.overlays?.add(circle)
         }
@@ -184,48 +262,18 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
         }
     }
 
-    private fun loadAvatarLetter() {
-        if (childId.isEmpty()) return
-        firestore.collection("users").document(childId).get()
-            .addOnSuccessListener { doc ->
-                val name = doc.getString("name") ?: "User"
-                findViewById<TextView>(R.id.txtAvatarLetter)?.text = name.take(1).uppercase()
-            }
-    }
-
     override fun onMapReady(googleMap: GoogleMap) {
+        Log.d("MapDebug", "Google Map is READY")
         mMap = googleMap
         mMap?.uiSettings?.isZoomControlsEnabled = false
         mMap?.uiSettings?.isMyLocationButtonEnabled = false
 
-        if (childId.isNotEmpty()) {
-            firestore.collection("childLocations").document(childId)
-                .addSnapshotListener { snapshot, _ ->
-                    if (snapshot != null && snapshot.exists()) {
-                        val lat = snapshot.getDouble("lat") ?: 0.0
-                        val lng = snapshot.getDouble("lng") ?: 0.0
-                        val latLng = LatLng(lat, lng)
-                        lastLatLng = latLng
-                        updateUI(latLng)
-                    }
-                }
+        applyMapStyle()
 
-            listenToGeofence()
+        viewModel.locationState.value?.let {
+            Log.d("MapDebug", "Updating UI with last known LatLng: $it")
+            updateUI(it)
         }
-    }
-
-    private fun listenToGeofence() {
-        if (childId.isEmpty()) return
-        firestore.collection("geofences").document(childId)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null && snapshot.exists()) {
-                    val lat = snapshot.getDouble("latitude") ?: return@addSnapshotListener
-                    val lng = snapshot.getDouble("longitude") ?: return@addSnapshotListener
-                    val radius = snapshot.getDouble("radius") ?: 0.0
-                    geofenceData = LatLng(lat, lng) to radius
-                    lastLatLng?.let { updateUI(it) }
-                }
-            }
     }
 
     private fun updateUI(latLng: LatLng) {
@@ -233,12 +281,13 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
             clear()
             addMarker(MarkerOptions().position(latLng).title("Current Location"))
 
-            geofenceData?.let { (center, radius) ->
+            viewModel.geofenceState.value?.let { (center, radius) ->
+                val primaryColor = MaterialColors.getColor(this@ChildLocationActivity, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
                 addCircle(CircleOptions()
                     .center(center)
                     .radius(radius)
-                    .strokeColor(Color.argb(100, 33, 150, 243)) // Material Blue 500
-                    .fillColor(Color.argb(50, 33, 150, 243))
+                    .strokeColor(Color.argb(100, Color.red(primaryColor), Color.green(primaryColor), Color.blue(primaryColor)))
+                    .fillColor(Color.argb(50, Color.red(primaryColor), Color.green(primaryColor), Color.blue(primaryColor)))
                     .strokeWidth(2f))
             }
 
@@ -266,5 +315,24 @@ class ChildLocationActivity : AppCompatActivity(), OnMapReadyCallback {
                 }
             }
         }
+    }
+
+    companion object {
+        /**
+         * CartoDB Dark Matter tile source for OSMDroid.
+         * Used as the offline map layer in dark mode.
+         * Tiles: dark navy background, light-on-dark labels — matches system dark theme.
+         */
+        val CARTO_DARK_TILE_SOURCE: OnlineTileSourceBase = XYTileSource(
+            "CartoDB.DarkMatter",
+            0, 19, 256, ".png",
+            arrayOf(
+                "https://a.basemaps.cartocdn.com/dark_all/",
+                "https://b.basemaps.cartocdn.com/dark_all/",
+                "https://c.basemaps.cartocdn.com/dark_all/",
+                "https://d.basemaps.cartocdn.com/dark_all/"
+            ),
+            "© OpenStreetMap contributors © CartoDB"
+        )
     }
 }

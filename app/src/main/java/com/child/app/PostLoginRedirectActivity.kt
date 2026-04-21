@@ -5,10 +5,22 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.child.app.child.ChildDashboardActivity
 import com.child.app.child.EnterPairCodeActivity
 import com.child.app.parent.GeneratePairCodeActivity
 import com.child.app.parent.ParentDashboardActivity
+import com.child.app.ui.theme.ChildControlTheme
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -20,7 +32,27 @@ class PostLoginRedirectActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // No layout needed for logic-only redirect activity
+        
+        setContent {
+            ChildControlTheme {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Syncing profile...",
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+        }
 
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
@@ -70,13 +102,13 @@ class PostLoginRedirectActivity : AppCompatActivity() {
     }
 
     private fun saveUserRoleLocally(role: String) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         prefs.edit().putString("user_role", role).apply()
         Log.d(TAG, "Role '$role' saved to SharedPreferences")
     }
 
     private fun savePairingStatusLocally(isPaired: Boolean) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         prefs.edit().putBoolean("is_paired", isPaired).apply()
         Log.d(TAG, "Pairing status '$isPaired' saved to SharedPreferences")
     }
@@ -101,11 +133,13 @@ class PostLoginRedirectActivity : AppCompatActivity() {
                     val pairDoc = querySnapshot.documents[0]
                     val parentId = pairDoc.getString("parentId")
                     val childId = pairDoc.getString("childId")
-                    val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-                    prefs.edit()
-                        .putString("parentUid", parentId)
-                        .putString("childUid", childId)
-                        .apply()
+                    if (pairDoc != null && pairDoc.exists()) {
+                        val prefs = com.child.app.utils.CryptoPrefs.get(this)
+                        prefs.edit()
+                            .putString("parentUid", parentId)
+                            .putString("childUid", childId)
+                            .apply()
+                    }
                 }
 
                 val intent = when (role) {

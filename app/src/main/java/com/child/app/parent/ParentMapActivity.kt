@@ -1,5 +1,6 @@
 package com.child.app.parent
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -16,6 +17,7 @@ import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -26,11 +28,15 @@ import com.child.app.utils.NetworkMonitor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.config.Configuration as OsmConfiguration
+import androidx.preference.PreferenceManager
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -50,6 +56,11 @@ class ParentMapActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Initialize OSMDroid configuration
+        OsmConfiguration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this))
+        OsmConfiguration.getInstance().userAgentValue = packageName
+
         setContentView(R.layout.activity_parent_map)
 
         childUid = intent.getStringExtra("childUid") ?: run {
@@ -81,13 +92,16 @@ class ParentMapActivity : AppCompatActivity() {
                 Log.e(TAG, "SecurityException: ${e.message}")
             }
             
+            applyMapStyle()
             childLatLng?.let { updateMap(it) }
-            listenToChildLocation(childUid!!)
-            listenToGeofence(childUid!!)
         }
         
+        listenToChildLocation(childUid!!)
+        listenToGeofence(childUid!!)
         observeNetwork()
         
+        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+
         findViewById<View>(R.id.btnRefresh).setOnClickListener {
             childLatLng?.let { 
                 updateMap(it)
@@ -234,6 +248,7 @@ class ParentMapActivity : AppCompatActivity() {
                 val lat = doc.getDouble("lat") ?: 0.0
                 val lng = doc.getDouble("lng") ?: 0.0
                 val timestamp = doc.getLong("timestamp") ?: 0L
+                val address = doc.getString("address") ?: "Unknown address"
                 
                 Log.d(TAG, "Received location update: $lat, $lng")
 
@@ -248,7 +263,8 @@ class ParentMapActivity : AppCompatActivity() {
                     System.currentTimeMillis(),
                     DateUtils.MINUTE_IN_MILLIS
                 )
-                findViewById<TextView>(R.id.txtLastSeen).text = "Last seen: $timeAgo"
+                findViewById<TextView>(R.id.txtLastUpdated).text = "updated $timeAgo"
+                findViewById<TextView>(R.id.txtAddress).text = address
             }
     }
 
@@ -270,9 +286,50 @@ class ParentMapActivity : AppCompatActivity() {
     }
 
     private fun setupOfflineMap() {
-        offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        applyOfflineMapTileSource()
         offlineMap?.setMultiTouchControls(true)
         offlineMap?.controller?.setZoom(15.0)
+    }
+
+    /** Returns true when the system is in Night/Dark mode. */
+    private fun isNightMode(): Boolean {
+        val nightMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightMask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
+     * Switches the OSMDroid offline tile source between:
+     *  - Dark mode  → CartoDB Dark Matter (dark navy tiles)
+     *  - Light mode → OSM MAPNIK (default white tiles)
+     */
+    private fun applyOfflineMapTileSource() {
+        if (isNightMode()) {
+            offlineMap?.setTileSource(CARTO_DARK_TILE_SOURCE)
+        } else {
+            offlineMap?.setTileSource(TileSourceFactory.MAPNIK)
+        }
+        offlineMap?.invalidate()
+    }
+
+    private fun applyMapStyle() {
+        if (isNightMode()) {
+            try {
+                googleMap?.setMapStyle(
+                    MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark)
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Can't find style. Error: ", e)
+            }
+        } else {
+            googleMap?.setMapStyle(null)  // null = default white Google Maps
+        }
+    }
+
+    /** Re-applies map theme when user toggles dark/light mode while viewing the map. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyMapStyle()
+        applyOfflineMapTileSource()
     }
 
     private fun observeNetwork() {
@@ -299,7 +356,7 @@ class ParentMapActivity : AppCompatActivity() {
                 addCircle(CircleOptions()
                     .center(center)
                     .radius(radius)
-                    .strokeColor(Color.argb(100, 33, 150, 243)) // Material Blue 500
+                    .strokeColor(Color.argb(100, 33, 150, 243))
                     .fillColor(Color.argb(50, 33, 150, 243))
                     .strokeWidth(2f))
             }
@@ -330,5 +387,23 @@ class ParentMapActivity : AppCompatActivity() {
         offlineMap?.overlays?.add(marker)
         offlineMap?.controller?.animateTo(geoPoint)
         offlineMap?.invalidate()
+    }
+
+    companion object {
+        /**
+         * CartoDB Dark Matter tile source for OSMDroid offline maps.
+         * Dark navy background with light-on-dark labels — matches system dark theme.
+         */
+        val CARTO_DARK_TILE_SOURCE: OnlineTileSourceBase = XYTileSource(
+            "CartoDB.DarkMatter",
+            0, 19, 256, ".png",
+            arrayOf(
+                "https://a.basemaps.cartocdn.com/dark_all/",
+                "https://b.basemaps.cartocdn.com/dark_all/",
+                "https://c.basemaps.cartocdn.com/dark_all/",
+                "https://d.basemaps.cartocdn.com/dark_all/"
+            ),
+            "© OpenStreetMap contributors © CartoDB"
+        )
     }
 }

@@ -10,7 +10,7 @@ class AppInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
 
         val prefs =
-            context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            com.child.app.utils.CryptoPrefs.get(context)
 
         val childUid = prefs.getString("childUid", null) ?: return
         val firestore = FirebaseFirestore.getInstance()

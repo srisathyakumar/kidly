@@ -56,7 +56,7 @@
                     android:text="Satya"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="@dimen/text_size_body_small"
-                    android:fontFamily="@font/google_sans_medium" />
+                    android:fontFamily="@font/google_sans_flex_medium" />
 
                 <ImageView
                     android:layout_width="@dimen/element_spacing_medium"
@@ -116,7 +116,7 @@
                 android:text="Dashboard"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="@dimen/text_size_h2"
-                android:fontFamily="@font/google_sans_medium"
+                android:fontFamily="@font/google_sans_flex_medium"
                 android:layout_marginBottom="@dimen/element_spacing_large"/>
 
             <!-- Usage Summary Card (Hero Card) -->
@@ -146,7 +146,7 @@
                         android:textSize="@dimen/text_size_caption"
                         android:textAllCaps="true"
                         android:letterSpacing="0.15"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
 
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -165,7 +165,7 @@
                                 android:text="2h 15m"
                                 android:textColor="?attr/colorOnPrimaryContainer"
                                 android:textSize="@dimen/text_size_h1"
-                                android:fontFamily="@font/google_sans_medium" />
+                                android:fontFamily="@font/google_sans_flex_medium" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -212,7 +212,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <fragment
+                    <androidx.fragment.app.FragmentContainerView
                         android:id="@+id/map"
                         android:name="com.google.android.gms.maps.SupportMapFragment"
                         android:layout_width="match_parent"
@@ -253,7 +253,7 @@
                                 android:text="Last Location"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="@dimen/text_size_body"
-                                android:fontFamily="@font/google_sans_medium" />
+                                android:fontFamily="@font/google_sans_flex_medium" />
                             <TextView
                                 android:id="@+id/txtLocationStatus"
                                 android:layout_width="wrap_content"
@@ -281,7 +281,7 @@
                 android:text="Device Controls"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="@dimen/text_size_body"
-                android:fontFamily="@font/google_sans_medium"
+                android:fontFamily="@font/google_sans_flex_medium"
                 android:layout_marginBottom="@dimen/element_spacing_medium"
                 android:layout_marginStart="4dp"/>
 
@@ -335,7 +335,7 @@
                                 android:text="Samsung Galaxy S21"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="@dimen/text_size_body"
-                                android:fontFamily="@font/google_sans_medium" />
+                                android:fontFamily="@font/google_sans_flex_medium" />
 
                             <TextView
                                 android:id="@+id/txtBattery"
@@ -378,16 +378,81 @@
                             app:cornerRadius="@dimen/button_corner_radius"/>
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnBedtime"
+                            android:id="@+id/btnSleepAnalysis"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="@dimen/element_spacing_small"
-                            android:text="Bedtime"
-                            app:icon="@android:drawable/ic_menu_month"
+                            android:text="Sleep Analysis"
+                            app:icon="@drawable/ic_lightning"
                             app:cornerRadius="@dimen/button_corner_radius"/>
                     </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Sleep Risk Indicator -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSleepRisk"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
+                app:strokeWidth="0dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                android:layout_marginBottom="@dimen/element_spacing_large"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/element_spacing_large"
+                    android:gravity="center_vertical">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="@dimen/icon_size_medium"
+                        android:layout_height="@dimen/icon_size_medium"
+                        app:cardCornerRadius="@dimen/element_spacing_large"
+                        app:cardElevation="0dp"
+                        app:cardBackgroundColor="?attr/colorErrorContainer">
+                        <ImageView
+                            android:layout_width="@dimen/element_spacing_medium"
+                            android:layout_height="@dimen/element_spacing_medium"
+                            android:layout_gravity="center"
+                            android:src="@android:drawable/ic_dialog_alert"
+                            app:tint="?attr/colorError" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="@dimen/element_spacing_medium"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Sleep Disturbance"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/text_size_body"
+                            android:fontFamily="@font/google_sans_flex_medium" />
+                        <TextView
+                            android:id="@+id/txtSleepRiskMessage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Detected 3 disturbances tonight"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="@dimen/text_size_caption" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="@dimen/element_spacing_medium"
+                        android:layout_height="@dimen/element_spacing_medium"
+                        android:src="@android:drawable/ic_media_play"
+                        app:tint="?attr/colorOnSurfaceVariant"
+                        android:rotation="270" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

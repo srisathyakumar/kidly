@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
@@ -17,10 +18,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <application
         android:name=".ChildControlApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/logo"
@@ -44,20 +50,39 @@
         <activity android:name=".LoginActivity" android:exported="false"/>
         <activity android:name=".RegisterActivity" android:exported="false"/>
         <activity android:name=".PostLoginRedirectActivity" android:exported="false"/>
-        <activity android:name=".ProfileActivity" android:exported="false"/>
+        <activity android:name=".AccountSettingsActivity" android:exported="false"/>
         <activity android:name=".PersonalInfoActivity" android:exported="false"/>
         <activity android:name=".HelpActivity" android:exported="false"/>
         <activity android:name=".InfoActivity" android:exported="false"/>
 
         <activity android:name=".child.ChildDashboardActivity" android:exported="false"/>
         <activity android:name=".child.EnterPairCodeActivity" android:exported="false"/>
-        <activity android:name=".child.UsageStatsActivity" android:exported="false"/>
         <activity android:name=".child.UsageDetailActivity" android:exported="false"/>
+        <activity android:name=".child.AnalysisActivity" android:exported="false"/>
         <activity android:name=".child.ChatActivity" android:exported="false"/>
         <activity android:name=".child.UsagePermissionActivity" android:exported="false"/>
         <activity android:name=".child.PhoneLockedActivity" android:exported="false"/>
         <activity android:name=".child.BlockedAppActivity" android:exported="false"/>
-        <activity android:name=".child.ChildLocationActivity" android:exported="false"/>
+        
+        <activity
+            android:name=".child.LinkInterceptorActivity"
+            android:theme="@style/Theme.App.Translucent"
+            android:exported="true">
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+        
+        <activity android:name=".child.HarmfulSiteActivity" android:exported="false"/>
+
+        <activity
+            android:name=".child.ChildLocationActivity"
+            android:exported="false"
+            android:configChanges="uiMode|keyboardHidden|orientation|screenSize"/>
         <activity android:name=".child.MaliciousAppActivity" android:exported="false"/>
         <activity android:name=".child.RestrictedToastActivity" android:exported="false" android:theme="@style/Theme.App.Translucent" />
 
@@ -69,13 +94,19 @@
         <activity android:name=".parent.ParentUsageActivity" android:exported="false"/>
         <activity android:name=".parent.ChildControlActivity" android:exported="false"/>
         <activity android:name=".parent.SetGeoFenceActivity" android:exported="false"/>
-        <activity android:name=".parent.ParentMapActivity" android:exported="false"/>
+        <activity
+            android:name=".parent.ParentMapActivity"
+            android:exported="false"
+            android:configChanges="uiMode|keyboardHidden|orientation|screenSize"/>
         <activity android:name=".parent.AlertActivity" android:exported="false"/>
         <activity android:name=".parent.SettingsActivity" android:exported="false"/>
+        <activity android:name=".parent.GeofenceMapPickerActivity" android:exported="false"/>
+        <activity android:name=".parent.SetBedtimeActivity" android:exported="false"/>
+        <activity android:name=".parent.SleepAnalysisActivity" android:exported="false"/>
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="your location api key"/>
+            android:value="${MAPS_API_KEY}" />
 
         <uses-library android:name="org.apache.http.legacy" android:required="false" />
 
@@ -106,13 +137,18 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".child.SleepTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="health|microphone"/>
+
         <receiver
             android:name=".child.AppInstallReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.PACKAGE_ADDED"/>
-                <action android:name="android.intent.action.PACKAGE_REMOVED"/>
-                <data android:scheme="package"/>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
+                <data android:scheme="package" />
             </intent-filter>
         </receiver>
 

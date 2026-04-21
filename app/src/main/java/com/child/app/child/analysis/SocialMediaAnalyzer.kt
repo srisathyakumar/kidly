@@ -29,7 +29,7 @@ object SocialMediaAnalyzer {
         socialMinutes: Long,
         totalMinutes: Long
     ): String {
-
+        if (totalMinutes == 0L) return "Healthy"
         val percent = (socialMinutes * 100) / totalMinutes
 
         return when {

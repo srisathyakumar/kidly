@@ -30,7 +30,7 @@ class UnlockReceiver : BroadcastReceiver() {
     }
 
     private fun startMonitoringService(context: Context) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(context)
         val role = prefs.getString("user_role", null)
 
         if (role == "parent") {

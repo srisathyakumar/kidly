@@ -17,4 +17,40 @@
     <string name="scanning_format">Scanning: %s</string>
     <string name="items_scanned_format">%d items scanned</string>
     <string name="smart_shield_scan">Smart Shield is scanning for threats...</string>
+    <string name="found_threats_format">Found %d threats</string>
+
+    <!-- Blocked App -->
+    <string name="app_blocked_title">App Blocked</string>
+    <string name="app_blocked_description">This app has been restricted by your parent. Use your time wisely on other educational activities.</string>
+    <string name="go_to_dashboard">Go to Dashboard</string>
+
+    <!-- Harmful Site -->
+    <string name="harmful_site_title">Harmful Site Blocked</string>
+    <string name="harmful_site_description">This link has been analyzed and flagged as potentially dangerous or inappropriate. For your safety, access to this site has been blocked.</string>
+    <string name="go_back_to_safety">Go Back to Safety</string>
+
+    <!-- Malicious Scan -->
+    <string name="viruses_risks_title">Viruses &amp; risks</string>
+    <string name="secure_status">Secure</string>
+    <string name="smart_shield_monitoring">Smart Shield is monitoring suspicious activities</string>
+    <string name="manual_optimisations">Manual optimisations</string>
+    <string name="turn_off_developer_options">Turn off Developer Options</string>
+    <string name="improve_device_security">Improve device security.</string>
+    <string name="disable_label">Disable</string>
+    <string name="no_risks_found">No risks found</string>
+    <string name="scanning_label">Scanning...</string>
+    <string name="scan_records">Scan records</string>
+    <string name="manual_scan">Manual scan</string>
+    <string name="scanned_items_format">Scanned %d items. No risky apps found.</string>
+    <string name="scan_again">Scan Again</string>
+    <string name="cancel_label">Cancel</string>
+
+    <!-- Child Control -->
+    <string name="manage_child">Manage Child</string>
+    <string name="usage_stats">Usage Stats</string>
+    <string name="live_location">Live Location</string>
+    <string name="geofence">GeoFence</string>
+    <string name="alerts">Alerts</string>
+    <string name="bedtime">Bedtime</string>
+    <string name="loud_signal">Loud Signal</string>
 </resources>

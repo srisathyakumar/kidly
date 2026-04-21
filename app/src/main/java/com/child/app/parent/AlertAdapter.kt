@@ -20,7 +20,7 @@ class AlertAdapter(private val alerts: List<AlertItem>) : RecyclerView.Adapter<A
     )
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AlertViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_alert, parent, false)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_standard_card, parent, false)
         return AlertViewHolder(view)
     }
 
@@ -41,11 +41,16 @@ class AlertAdapter(private val alerts: List<AlertItem>) : RecyclerView.Adapter<A
 
     override fun getItemCount(): Int = alerts.size
 
-    class AlertViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvType: TextView = view.findViewById(R.id.tvAlertType)
-        val tvMessage: TextView = view.findViewById(R.id.tvAlertMessage)
-        val tvTime: TextView = view.findViewById(R.id.tvAlertTime)
-        val ivAlertIcon: ImageView = view.findViewById(R.id.ivAlertIcon)
-        val cardSeverity: com.google.android.material.card.MaterialCardView = view.findViewById(R.id.cardSeverity)
+    class AlertViewHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val tvType: TextView = v.findViewById(R.id.txtPrimary)
+        val tvMessage: TextView = v.findViewById(R.id.txtSecondary)
+        val tvTime: TextView = v.findViewById(R.id.txtTertiary)
+        val ivAlertIcon: ImageView = v.findViewById(R.id.imgIcon)
+        val cardSeverity: com.google.android.material.card.MaterialCardView = v.findViewById(R.id.cardIconContainer)
+
+        init {
+            v.findViewById<View>(R.id.imgIcon).visibility = View.VISIBLE
+            v.findViewById<View>(R.id.txtTertiary).visibility = View.VISIBLE
+        }
     }
 }

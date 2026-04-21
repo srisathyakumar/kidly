@@ -5,45 +5,40 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F4F7"
+    android:background="?attr/colorSurface"
     android:fitsSystemWindows="true"
     tools:context=".child.UsageDetailActivity">
 
     <!-- Header -->
-    <LinearLayout
-        android:id="@+id/headerLayout"
-        android:layout_width="match_parent"
+    <ImageView
+        android:id="@+id/btnBack"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="Back"
+        android:focusable="true"
+        android:padding="12dp"
+        android:src="@drawable/ic_chevron_left"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/text_primary" />
+
+    <TextView
+        android:id="@+id/txtHeaderTitle"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="28dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="20dp"
-        android:gravity="center_vertical"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="10dp"
-            android:src="@drawable/ic_chevron_left"
-            android:contentDescription="Back"
-            app:tint="#1D1B20"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="App usage details"
-            android:textColor="#1D1B20"
-            android:textSize="18sp"
-            android:fontFamily="@font/google_sans_bold" />
-
-    </LinearLayout>
+        android:layout_marginStart="12dp"
+        android:fontFamily="@font/google_sans_flex_medium"
+        android:text="App usage details"
+        android:textColor="@color/text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/btnBack"
+        app:layout_constraintStart_toEndOf="@id/btnBack"
+        app:layout_constraintTop_toTopOf="@id/btnBack" />
 
     <!-- Content Area -->
     <androidx.core.widget.NestedScrollView
@@ -51,8 +46,9 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/headerLayout"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintTop_toBottomOf="@id/btnBack"
+        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginTop="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -64,10 +60,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="27dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp"
-                app:cardBackgroundColor="#FFFFFF">
+                app:cardBackgroundColor="?attr/colorSurfaceVariant">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -83,9 +79,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="25dp"
                         android:text="1 h 18 m"
-                        android:textColor="#1D1B20"
+                        android:textColor="@color/text_primary"
                         android:textSize="48sp"
-                        android:fontFamily="@font/google_sans_bold"
+                        android:fontFamily="@font/google_sans_flex_bold"
                         android:textStyle="bold" />
 
                     <!-- Chart -->
@@ -112,7 +108,7 @@
                             android:layout_height="40dp"
                             android:padding="8dp"
                             android:src="@drawable/ic_chevron_left"
-                            app:tint="#1A1C1E"
+                            app:tint="@color/text_primary"
                             android:contentDescription="Previous"
                             android:clickable="true"
                             android:focusable="true"
@@ -133,9 +129,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Mon 30 Mar"
-                            android:textColor="#1D1B20"
+                            android:textColor="@color/text_primary"
                             android:textSize="16sp"
-                            android:fontFamily="@font/google_sans_medium"
+                            android:fontFamily="@font/google_sans_flex_medium"
                             app:layout_constraintTop_toTopOf="parent"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -154,7 +150,7 @@
                             android:layout_height="40dp"
                             android:padding="8dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="#1A1C1E"
+                            app:tint="@color/text_primary"
                             android:contentDescription="Next"
                             android:clickable="true"
                             android:focusable="true"
@@ -171,10 +167,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                app:cardCornerRadius="27dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp"
-                app:cardBackgroundColor="#FFFFFF">
+                app:cardBackgroundColor="?attr/colorSurfaceVariant">
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerUsage"
@@ -182,7 +178,7 @@
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"
                     android:paddingVertical="8dp"
-                    tools:listitem="@layout/item_app_usage" />
+                    tools:listitem="@layout/item_app_stat" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

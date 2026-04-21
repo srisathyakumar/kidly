@@ -128,12 +128,12 @@ class RegisterActivity : AppCompatActivity() {
     }
 
     private fun saveUserRoleLocally(role: String) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         prefs.edit().putString("user_role", role).apply()
     }
 
     private fun savePairingStatusLocally(isPaired: Boolean) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         prefs.edit().putBoolean("is_paired", isPaired).apply()
     }
 

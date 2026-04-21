@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import com.child.app.utils.CryptoPrefs
 import com.child.app.child.ChildDashboardActivity
 import com.child.app.child.EnterPairCodeActivity
 import com.child.app.parent.GeneratePairCodeActivity
@@ -125,12 +126,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun saveUserRoleLocally(role: String) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = CryptoPrefs.get(this)
         prefs.edit().putString("user_role", role).apply()
     }
 
     private fun savePairingStatusLocally(isPaired: Boolean) {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = CryptoPrefs.get(this)
         prefs.edit().putBoolean("is_paired", isPaired).apply()
     }
 

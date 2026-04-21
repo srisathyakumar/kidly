@@ -28,33 +28,32 @@ class NotificationMonitorService : NotificationListenerService() {
             
             // Also send a security alert for the parent
             sendSecurityAlert(pkg, blockedKeyword)
-        }
-        
-        val isInappropriate = blockedKeyword != null
-        
-        val firestore = FirebaseFirestore.getInstance()
-        val prefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
-        val childUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
-            ?: prefs.getString("childUid", null) 
-            ?: "unknown"
+            
+            // Only upload violating notifications to Firestore to protect privacy
+            val firestore = FirebaseFirestore.getInstance()
+            val prefs = com.child.app.utils.CryptoPrefs.get(this)
+            val childUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
+                ?: prefs.getString("childUid", null) 
+                ?: "unknown"
 
-        firestore.collection("notifications")
-            .document(childUid)
-            .collection("history")
-            .add(
-                mapOf(
-                    "package" to pkg,
-                    "title" to title,
-                    "text" to text,
-                    "isInappropriate" to isInappropriate,
-                    "blockedKeyword" to blockedKeyword,
-                    "timestamp" to System.currentTimeMillis()
+            firestore.collection("notifications")
+                .document(childUid)
+                .collection("history")
+                .add(
+                    mapOf(
+                        "package" to pkg,
+                        "title" to title,
+                        "text" to text,
+                        "isInappropriate" to true,
+                        "blockedKeyword" to blockedKeyword,
+                        "timestamp" to System.currentTimeMillis()
+                    )
                 )
-            )
+        }
     }
 
     private fun sendSecurityAlert(pkg: String, keyword: String) {
-        val prefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         val childUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
             ?: prefs.getString("childUid", null) 
             ?: return

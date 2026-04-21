@@ -18,7 +18,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_chevron_left"
             app:navigationIconTint="?attr/colorOnSurface"
-            app:title="Manage Child"
+            app:title="@string/manage_child"
             app:titleCentered="true"
             app:titleTextStyle="@style/TextAppearance.Material3.TitleLarge" />
     </com.google.android.material.appbar.AppBarLayout>
@@ -64,10 +64,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/element_spacing_medium"
-                        android:text="Usage Stats"
+                        android:text="@string/usage_stats"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -101,10 +101,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/element_spacing_medium"
-                        android:text="Live Location"
+                        android:text="@string/live_location"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -138,10 +138,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/element_spacing_medium"
-                        android:text="GeoFence"
+                        android:text="@string/geofence"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -175,10 +175,47 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/element_spacing_medium"
-                        android:text="Alerts"
+                        android:text="@string/alerts"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Bedtime -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnBedtime"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_margin="@dimen/element_spacing_small"
+                app:cardCornerRadius="@dimen/card_corner_radius_large"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/element_spacing_large"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_medium"
+                        android:layout_height="@dimen/icon_size_medium"
+                        android:src="@drawable/ic_lightning"
+                        app:tint="?attr/colorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/element_spacing_medium"
+                        android:text="@string/bedtime"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="@dimen/text_size_body_small"
+                        android:fontFamily="@font/google_sans_flex_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -212,10 +249,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/element_spacing_medium"
-                        android:text="Loud Signal"
+                        android:text="@string/loud_signal"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_size_body_small"
-                        android:fontFamily="@font/google_sans_medium" />
+                        android:fontFamily="@font/google_sans_flex_medium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

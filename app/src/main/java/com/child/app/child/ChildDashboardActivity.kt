@@ -7,32 +7,42 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.core.content.ContextCompat
-import com.child.app.BaseActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.child.app.ui.theme.ChildControlTheme
 
-class ChildDashboardActivity : BaseActivity() {
+class ChildDashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        
+
         startMonitoringService()
+        startSleepTrackingService()
 
         setContent {
-            ChildDashboardScreen(
-                onNavigateToStats = {
-                    vibrateSubtle()
-                    startWithTransition(Intent(this, UsageStatsActivity::class.java))
-                },
-                onNavigateToLocation = {
-                    vibrateSubtle()
-                    startWithTransition(Intent(this, ChildLocationActivity::class.java))
-                },
-                onNavigateToChat = {
-                    vibrateSubtle()
-                    startWithTransition(Intent(this, ChatActivity::class.java))
-                }
-            )
+            ChildControlTheme {
+                val viewModel: ChildDashboardViewModel = viewModel()
+                ChildDashboardScreen(viewModel)
+            }
         }
+    }
+
+    private fun startSleepTrackingService() {
+        val intent = Intent(this, SleepTrackingService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ContextCompat.startForegroundService(this, intent)
+        } else {
+            startService(intent)
+        }
+    }
+
+    override fun onDestroy() {
+        stopService(Intent(this, SleepTrackingService::class.java))
+        super.onDestroy()
     }
 
     private fun startMonitoringService() {
@@ -48,17 +58,6 @@ class ChildDashboardActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        // verify pairing status as well to ensure we don't show dashboard to unpaired users
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        val isPaired = prefs.getBoolean("is_paired", false)
-        val hasPairingData = prefs.contains("parentUid") || prefs.contains("childUid")
-
-        if (!isPaired && !hasPairingData) {
-            startActivity(Intent(this, EnterPairCodeActivity::class.java))
-            finish()
-            return
-        }
-
         if (!hasAllPermissions()) {
             startActivity(Intent(this, UsagePermissionActivity::class.java))
         }

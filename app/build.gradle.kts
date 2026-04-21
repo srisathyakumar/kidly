@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
 
 android {
@@ -78,16 +79,19 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("com.google.maps.android:maps-compose:4.4.1")
     implementation("com.google.android.gms:play-services-base:18.5.0")
 
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     val workVersion = "2.10.0"
     implementation("androidx.work:work-runtime-ktx:$workVersion")
     
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.7")
+    implementation("androidx.preference:preference-ktx:1.2.1")
 
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
     implementation("com.google.guava:guava:33.4.0-android")

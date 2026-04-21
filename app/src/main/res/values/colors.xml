@@ -14,6 +14,12 @@
     <color name="text_hint">#BDBDBD</color>
 
     <color name="white">#FFFFFF</color>
+    <color name="ghostwhite">#F8F8FF</color>
+    <color name="black">#000000</color>
+    <color name="btn_back_light">#1A1C1E</color>
+    <color name="location_back_bg">@color/btn_back_light</color>
+    <color name="location_back_icon">@color/white</color>
+    <color name="location_address_card_bg">@color/white</color>
     <color name="bg_white">#FFFFFF</color>
     <color name="bg_light">@color/ghost_gray</color>
     <color name="background_light">@color/ghost_gray</color>

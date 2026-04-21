@@ -123,7 +123,7 @@ class EnterPairCodeActivity : AppCompatActivity() {
             .document(pairingId)
             .set(data)
             .addOnSuccessListener {
-                val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+                val prefs = com.child.app.utils.CryptoPrefs.get(this)
                 prefs.edit()
                     .putString("user_role", "child")
                     .putBoolean("is_paired", true)

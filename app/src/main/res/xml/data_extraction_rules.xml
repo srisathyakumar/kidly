@@ -5,15 +5,13 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Include essential settings but exclude sensitive profile details -->
+        <include domain="sharedpref" path="settings.xml"/>
+        <exclude domain="sharedpref" path="user_profile.xml"/>
+        <exclude domain="database" path="sensitive_data.db"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="sharedpref" path="auth_tokens.xml"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

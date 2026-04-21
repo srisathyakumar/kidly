@@ -85,6 +85,8 @@ object UsageHelper {
         return getTodayUsageData(context).bucketUsage
     }
 
+    private val categoryCache = mutableMapOf<String, String>()
+
     fun getUsageDataForRange(
         context: Context, 
         startTime: Long, 
@@ -213,7 +215,7 @@ object UsageHelper {
             val nextBucketStart = baseTime + (currentBucket + 1) * bucketSize
             val segmentEnd = minOf(finalEnd, nextBucketStart)
             
-            val durationValue = (segmentEnd - current) / (if (bucketSize == 3600000L) 60000f else 3600000f)
+            val durationValue = (segmentEnd - current) / 60000f
             bucketUsage[currentBucket] += durationValue
             
             current = segmentEnd
@@ -224,20 +226,22 @@ object UsageHelper {
         val pm = context.packageManager
         val categoryMap = mutableMapOf<String, Long>()
         for ((pkg, time) in usageMap) {
-            val category = try {
-                val appInfo = pm.getApplicationInfo(pkg, 0)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    when (appInfo.category) {
-                        ApplicationInfo.CATEGORY_GAME -> "Games"
-                        ApplicationInfo.CATEGORY_SOCIAL -> "Social Media"
-                        ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_AUDIO -> "Entertainment"
-                        ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
-                        else -> "Others"
+            val category = categoryCache.getOrPut(pkg) {
+                try {
+                    val appInfo = pm.getApplicationInfo(pkg, 0)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        when (appInfo.category) {
+                            ApplicationInfo.CATEGORY_GAME -> "Games"
+                            ApplicationInfo.CATEGORY_SOCIAL -> "Social Media"
+                            ApplicationInfo.CATEGORY_VIDEO, ApplicationInfo.CATEGORY_AUDIO -> "Entertainment"
+                            ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
+                            else -> "Others"
+                        }
+                    } else {
+                        "Others"
                     }
-                } else {
-                    "Others"
-                }
-            } catch (e: Exception) { "Others" }
+                } catch (e: Exception) { "Others" }
+            }
             categoryMap[category] = (categoryMap[category] ?: 0L) + time
         }
         return categoryMap

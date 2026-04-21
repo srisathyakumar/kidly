@@ -15,10 +15,10 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.child.app.R
@@ -42,14 +42,6 @@ class UsageDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.statusBarColor = Color.parseColor("#F2F4F7")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        }
-
         setContentView(R.layout.usage)
         initViews()
         loadData()
@@ -159,10 +151,9 @@ class UsageDetailActivity : AppCompatActivity() {
             if (hours > maxObserved) maxObserved = hours
         }
 
-        // Determine dynamic max for the axis labels (e.g. 7.5h -> 8h)
+        // Determine dynamic max for the axis labels (e.g. 7.5h -> 8h, 6.2h -> 7h)
         var dynamicMax = Math.ceil(maxObserved.toDouble()).toInt()
-        if (dynamicMax < 6) dynamicMax = 6
-        if (dynamicMax % 2 != 0) dynamicMax += 1 // Ensure even for a clean half
+        if (dynamicMax < 2) dynamicMax = 2 
         val axisMax = dynamicMax.toFloat()
 
         // Selected day detail
@@ -176,9 +167,10 @@ class UsageDetailActivity : AppCompatActivity() {
         updateTotalTimeText(totalMs)
 
         val items = selData.appUsageMap.toList()
+            .filter { it.second >= 1000L } // Only show apps used for at least 1 second
             .sortedByDescending { it.second }
             .map { AppStatAdapter.AppStatItem.Usage(it.first, it.second) }
-        recyclerUsage.adapter = AppStatAdapter(items, AppStatAdapter.AdapterType.USAGE_STATS)
+        recyclerUsage.adapter = AppStatAdapter(items, AppStatAdapter.AdapterType.USAGE_STATS, null)
 
         // Determine today's index relative to the week being displayed
         val sundayOfSelected = sundayOfWeek
@@ -287,13 +279,14 @@ class WeeklyBarChartView @JvmOverloads constructor(
 
     // Normal blue fill (unselected days with data)
     private val bluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#A3CAE9")
+        color = 0xFF00C853.toInt()
         style = Paint.Style.FILL
+        alpha = 180
     }
 
     // Selected bar blue (darker)
     private val blueSelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#395A7F")
+        color = 0xFF00C853.toInt()
         style = Paint.Style.FILL
     }
 
@@ -317,6 +310,7 @@ class WeeklyBarChartView @JvmOverloads constructor(
     private val barRect = RectF()
     private val barCenters = FloatArray(7)  // center X of each bar for touch detection
     private var barHalfWidth = 0f
+    private val typedValue = TypedValue()
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -364,6 +358,15 @@ class WeeklyBarChartView @JvmOverloads constructor(
         val vw = width.toFloat()
         val vh = height.toFloat()
 
+        // Sync with Theme
+        context.theme.resolveAttribute(com.google.android.material.R.attr.colorOutlineVariant, typedValue, true)
+        gridPaint.color = typedValue.data
+        context.theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true)
+        labelPaint.color = typedValue.data
+        yLabelPaint.color = typedValue.data
+        context.theme.resolveAttribute(android.R.attr.colorBackground, typedValue, true)
+        bgPaint.color = typedValue.data
+
         // Dimensions (calibrated to look like image 1)
         val yLabelWidth = dp(40f)    // increased to create more space between bars and labels
         val bottomPad   = dp(24f)    // X-label row height
@@ -392,13 +395,13 @@ class WeeklyBarChartView @JvmOverloads constructor(
         val hTop = maxHours.toInt()
 
         val yLevels = listOf(
-            0f             to "0 h",
-            maxHours / 2f  to "${hMid} h",
-            maxHours       to "${hTop} h"
+            0f             to "0h",
+            maxHours / 2f  to "${hMid}h",
+            maxHours       to "${hTop}h"
         )
 
-        // Adjust how we map values to Y so hTop is below the top of the bars
-        val chartMaxCapacity = maxHours / 0.80f
+        // Adjust how we map values to Y so hTop is exactly at the top line
+        val chartMaxCapacity = maxHours
 
         for ((value, label) in yLevels) {
             val ratio = value / chartMaxCapacity
@@ -420,14 +423,9 @@ class WeeklyBarChartView @JvmOverloads constructor(
             val right   = centerX + barWidth / 2f
             barCenters[i] = centerX
 
-            val barTop    = topPad
             val barBottom = topPad + chartH
 
-            // 1. Gray background pill (full height)
-            barRect.set(left, barTop, right, barBottom)
-            canvas.drawRoundRect(barRect, radius, radius, bgPaint)
-
-            // 2. Green fill (only for past/today bars with usage > 0)
+            // 2. Fill (only for past/today bars with usage > 0)
             val isFuture = todayIdx >= 0 && i > todayIdx
             if (!isFuture) {
                 val hours = weeklyHours.getOrElse(i) { 0f }

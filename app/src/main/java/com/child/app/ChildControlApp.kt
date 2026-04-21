@@ -3,18 +3,20 @@ package com.child.app
 import android.app.Application
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.work.*
+import com.child.app.worker.UsageSyncWorker
 import com.google.android.gms.maps.MapsInitializer
 import com.google.android.gms.maps.OnMapsSdkInitializedCallback
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import org.osmdroid.config.Configuration
+import java.util.concurrent.TimeUnit
 
 class ChildControlApp : Application(), OnMapsSdkInitializedCallback {
     override fun onCreate() {
         super.onCreate()
         
-        // Force Light Mode
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        // Removed: Force Light Mode
         
         // OSMDroid Configuration (for offline tiles)
         Configuration.getInstance().load(this, getSharedPreferences("osmdroid", 0))
@@ -29,6 +31,24 @@ class ChildControlApp : Application(), OnMapsSdkInitializedCallback {
         
         // Explicitly initialize Maps SDK
         MapsInitializer.initialize(applicationContext, MapsInitializer.Renderer.LATEST, this)
+        
+        setupWorkManager()
+    }
+
+    private fun setupWorkManager() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val syncRequest = PeriodicWorkRequestBuilder<UsageSyncWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "UsageSyncWork",
+            ExistingPeriodicWorkPolicy.KEEP,
+            syncRequest
+        )
     }
 
     override fun onMapsSdkInitialized(renderer: MapsInitializer.Renderer) {

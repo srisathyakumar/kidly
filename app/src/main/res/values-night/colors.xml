@@ -11,12 +11,19 @@
     <color name="text_hint">#64748B</color>
 
     <color name="bg_white">#0F172A</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="ghostwhite">#F8F8FF</color>
+    <color name="btn_back_light">#1A1C1E</color>
+    <color name="location_back_bg">@color/ghostwhite</color>
+    <color name="location_back_icon">@color/black</color>
+    <color name="location_address_card_bg">@color/black</color>
     <color name="bg_light">#1E293B</color>
     <color name="background_light">#1E293B</color>
 
     <!-- Semantic Names for Theme Support -->
-    <color name="color_surface">#0F172A</color>
+    <color name="color_surface">#000000</color>
     <color name="color_on_surface">#E2E8F0</color>
-    <color name="color_surface_variant">#1E293B</color>
+    <color name="color_surface_variant">#1A1C1E</color>
     <color name="color_on_surface_variant">#94A3B8</color>
 </resources>

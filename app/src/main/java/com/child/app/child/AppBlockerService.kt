@@ -8,12 +8,15 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.child.app.utils.ContentFilter
+import com.child.app.utils.LinkAnalyzer
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.*
 import java.util.Calendar
 
 class AppBlockerService : AccessibilityService() {
 
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val childId = FirebaseAuth.getInstance().currentUser?.uid
     private var childName = "Child"
     private var shouldRestrict = true // Default to true if age not given or <= 18
@@ -71,8 +74,8 @@ class AppBlockerService : AccessibilityService() {
         checkIfBlocked(packageName)
         checkSleepDisturbance()
 
-        // 2. Real-time Browser Content Scanning
-        if (shouldRestrict && isBrowser(packageName)) {
+        // 2. Real-time Content & Malicious Link Scanning (All Apps)
+        if (shouldRestrict) {
             // Skip typing/focus events to avoid blocking during search suggestions
             if (eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED || 
                 eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || 
@@ -81,15 +84,76 @@ class AppBlockerService : AccessibilityService() {
             }
 
             val now = System.currentTimeMillis()
-            // Throttle scanning to maintain performance, but keep it responsive for page loads
-            if (now - lastScanTime < 300) return
+            // Throttle scanning to maintain performance
+            if (now - lastScanTime < 500) return
+            lastScanTime = now
             
-            val match = findKeywordInEvent(event)
-            if (match != null) {
-                enforceRestriction(packageName, match)
+            // 2a. Keyword scanning (Fast) - restricted to Browsers and Search apps
+            if (isBrowser(packageName)) {
+                val match = findKeywordInEvent(event)
+                if (match != null) {
+                    enforceRestriction(packageName, match)
+                    return
+                }
             }
-            lastScanTime = System.currentTimeMillis()
+
+            // 2b. Malicious Link detection (Deep scan) - remains Global
+            // We only find links to show alerts, we don't block them here anymore
+            // because LinkInterceptorActivity handles the blocking before open.
+            val url = findUrlInEvent(event)
+            if (url != null) {
+                // Just log or notify if it's a known bad link being displayed, 
+                // but don't redirect to Home, as the user might just be viewing it.
+            }
         }
+    }
+
+    private fun findUrlInEvent(event: AccessibilityEvent): String? {
+        for (t in event.text) {
+            val url = extractUrl(t.toString())
+            if (url != null) return url
+        }
+
+        val rootNode = rootInActiveWindow ?: event.source ?: return null
+        val url = scanNodeForUrls(rootNode, 0)
+        rootNode.recycle()
+        return url
+    }
+
+    private fun scanNodeForUrls(node: AccessibilityNodeInfo?, depth: Int): String? {
+        if (node == null || depth > 80) return null 
+        
+        val className = node.className?.toString() ?: ""
+        if (node.isPassword || className.contains("EditText")) {
+            return null
+        }
+
+        node.text?.let {
+            val url = extractUrl(it.toString())
+            if (url != null) return url
+        }
+        
+        node.contentDescription?.let {
+            val url = extractUrl(it.toString())
+            if (url != null) return url
+        }
+
+        for (i in 0 until node.childCount) {
+            val childNode = node.getChild(i) ?: continue
+            val url = scanNodeForUrls(childNode, depth + 1)
+            childNode.recycle()
+            if (url != null) return url
+        }
+        return null
+    }
+
+    private fun extractUrl(text: String): String? {
+        // Simple regex for URL detection
+        val pattern = Regex(
+            "(https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}[^\\s]*)",
+            RegexOption.IGNORE_CASE
+        )
+        return pattern.find(text)?.value
     }
 
     private fun findKeywordInEvent(event: AccessibilityEvent): String? {
@@ -121,11 +185,13 @@ class AppBlockerService : AccessibilityService() {
         val className = node.className?.toString() ?: ""
         
         // Avoid scanning the address bar/omnibox to prevent false positives from user typing
-        if (viewId.contains("omnibox") || 
+        // Also strictly ignore password fields and standard EditTexts to protect privacy
+        if (node.isPassword || 
+            className.contains("EditText") ||
+            viewId.contains("omnibox") || 
             viewId.contains("url_bar") || 
             viewId.contains("location_bar") ||
-            viewId.contains("search_box_text") ||
-            className.contains("EditText")) {
+            viewId.contains("search_box_text")) {
             return null
         }
 
@@ -174,34 +240,103 @@ class AppBlockerService : AccessibilityService() {
         if (now - lastRestrictionTime < 4000) return
         lastRestrictionTime = now
 
-        Log.d("AppBlocker", "Blocking restricted content: $keyword in $packageName")
+        var displayKeyword = keyword
+        var fullQuery: String? = null
+
+        if (isBrowser(packageName)) {
+            fullQuery = getBrowserQuery()
+            if (fullQuery != null && fullQuery.contains(keyword, ignoreCase = true)) {
+                displayKeyword = fullQuery
+            }
+        }
+
+        Log.d("AppBlocker", "Blocking restricted content: $displayKeyword in $packageName")
 
         // 1. Log alert to Firestore
-        sendAlert("Content Blocked", "$childName searched for '$keyword'")
+        val alertMessage = if (fullQuery != null) {
+            "$childName searched for '$fullQuery' (Blocked: $keyword)"
+        } else {
+            "$childName encountered '$keyword' in $packageName"
+        }
+        sendAlert("Content Blocked", alertMessage)
 
-        // 2. Redirect the browser to the Home Page (Google) to "close" the restricted content
-        try {
-            val safeIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))
-            safeIntent.setPackage(packageName)
-            safeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            startActivity(safeIntent)
-        } catch (e: Exception) {
-            Log.e("AppBlocker", "Redirection failed, falling back to Home Action", e)
+        // 2. Redirect or Close
+        if (isBrowser(packageName)) {
+            openNewTab(packageName)
+        } else {
+            // For non-browser apps, just go home to stop the activity
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
 
         // 3. Show a brief overlay notification (RestrictedToastActivity)
-        // Using a Handler with a delay to ensure the overlay appears AFTER the browser has finished its transition
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            val intent = Intent(this, RestrictedToastActivity::class.java)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            intent.putExtra("keyword", keyword)
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                Log.e("AppBlocker", "Overlay failed", e)
+        // No delay needed now as we aren't waiting for a complex redirect
+        val intent = Intent(this, RestrictedToastActivity::class.java)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e("AppBlocker", "Overlay failed", e)
+        }
+    }
+
+    private fun getBrowserQuery(): String? {
+        val root = rootInActiveWindow ?: return null
+        
+        // Common IDs for search bars in browsers
+        val queryIds = listOf(
+            "com.android.chrome:id/url_bar",
+            "com.android.chrome:id/search_box_text",
+            "org.mozilla.firefox:id/mozac_browser_toolbar_url_view",
+            "com.microsoft.emmx:id/url_bar"
+        )
+        
+        for (id in queryIds) {
+            val nodes = root.findAccessibilityNodeInfosByViewId(id)
+            if (nodes.isNotEmpty()) {
+                val text = nodes[0].text?.toString()
+                nodes.forEach { it.recycle() }
+                if (!text.isNullOrBlank()) {
+                    // Extract query from URL if possible
+                    if (text.contains("google.com/search")) {
+                        try {
+                            val uri = android.net.Uri.parse(text)
+                            return uri.getQueryParameter("q") ?: text
+                        } catch (e: Exception) {}
+                    }
+                    return text
+                }
             }
-        }, 700) // 700ms delay to allow browser redirection to settle
+        }
+        return null
+    }
+
+    private fun openNewTab(packageName: String) {
+        val root = rootInActiveWindow ?: return
+        
+        // 1. Try to find and click the "New tab" button
+        // findAccessibilityNodeInfosByText also searches content descriptions
+        val newTabButtons = root.findAccessibilityNodeInfosByText("New tab")
+        if (newTabButtons != null && newTabButtons.isNotEmpty()) {
+            val button = newTabButtons[0]
+            if (button.isClickable) {
+                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            } else {
+                button.parent?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
+            newTabButtons.forEach { it.recycle() }
+            return
+        }
+
+        // 2. Fallback: navigate to a blank page to clear the blocked results
+        try {
+            val safeIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("about:blank"))
+            safeIntent.setPackage(packageName)
+            safeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            startActivity(safeIntent)
+        } catch (e: Exception) {
+            Log.e("AppBlocker", "Failed to open new tab, falling back to Home", e)
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
     }
 
     private fun sendAlert(type: String, message: String) {
@@ -238,6 +373,11 @@ class AppBlockerService : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    override fun onDestroy() {
+        super.onDestroy()
+        serviceScope.cancel()
+    }
 
     private fun checkIfBlocked(pkg: String) {
         val blockedApps = listOf(

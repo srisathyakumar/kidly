@@ -19,6 +19,7 @@ import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.CircleOptions
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -26,17 +27,18 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
+import androidx.activity.viewModels
+import com.child.app.viewmodel.ParentDashboardViewModel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+
 class ParentDashboardActivity : AppCompatActivity() {
 
+    private val viewModel: ParentDashboardViewModel by viewModels()
     private val TAG = "ParentDashboard"
-    private var selectedChildUid: String? = null
     private var miniMap: GoogleMap? = null
-    private var locationListener: ListenerRegistration? = null
-    private var geofenceListener: ListenerRegistration? = null
-    private var usageListener: ListenerRegistration? = null
     private var alertsListener: ListenerRegistration? = null
-    private var lastLatLng: LatLng? = null
-    private var geofenceData: Pair<LatLng, Double>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -67,7 +69,35 @@ class ParentDashboardActivity : AppCompatActivity() {
         setupMiniMap()
         checkNotificationPermission()
         
-        fetchFirstChild(user.uid)
+        observeViewModel()
+    }
+
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            viewModel.uiState.collectLatest { state ->
+                state.selectedChild?.let { child ->
+                    findViewById<TextView>(R.id.txtChildHeaderName)?.text = child.name
+                    findViewById<TextView>(R.id.txtAvatarLetter)?.text = child.avatarLetter
+                    
+                    // Start alert listener if not already started for this child
+                    listenToAlerts(child.uid)
+                }
+                
+                findViewById<TextView>(R.id.screenTimeText)?.text = state.screenTimeText
+                
+                findViewById<TextView>(R.id.txtLocationStatus)?.text = state.location.status
+                val batteryText = if (state.location.batteryLevel != -1) {
+                    "${state.location.batteryLevel}% • ${if (state.location.isCharging) "Charging" else "Online"}"
+                } else {
+                    "Online"
+                }
+                findViewById<TextView>(R.id.txtBattery)?.text = batteryText
+                
+                findViewById<MaterialSwitch>(R.id.btnLockDeviceSwitch)?.isChecked = state.isDeviceLocked
+
+                state.location.latLng?.let { updateMiniMap(it, state.geofence) }
+            }
+        }
     }
 
     private fun checkNotificationPermission() {
@@ -86,34 +116,50 @@ class ParentDashboardActivity : AppCompatActivity() {
                 isMyLocationButtonEnabled = false
                 isMapToolbarEnabled = false
             }
+            applyMapStyle()
         }
     }
 
-    private fun fetchFirstChild(parentId: String) {
-        FirebaseFirestore.getInstance().collection("pairings")
-            .whereEqualTo("parentId", parentId)
-            .limit(1)
-            .get()
-            .addOnSuccessListener { result ->
-                val doc = result.documents.firstOrNull()
-                if (doc != null) {
-                    selectedChildUid = doc.getString("childId")
-                    val childName = doc.getString("childName") ?: "Child"
-                    findViewById<TextView>(R.id.txtChildHeaderName)?.text = childName
-                    findViewById<TextView>(R.id.txtAvatarLetter)?.text = childName.take(1).uppercase()
-                    selectedChildUid?.let { uid ->
-                        listenToChildUsage(uid)
-                        listenToChildLocation(uid)
-                        listenToGeofence(uid)
-                        listenToAlerts(uid)
-                    }
-                }
+    private fun applyMapStyle() {
+        val isDarkMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        if (isDarkMode) {
+            try {
+                miniMap?.setMapStyle(MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark))
+            } catch (e: Exception) {
+                Log.e(TAG, "Can't find style. Error: ", e)
             }
+        } else {
+            miniMap?.setMapStyle(null)
+        }
     }
+
 
     private fun listenToAlerts(childId: String) {
         alertsListener?.remove()
         
+        // Listen for sleep disturbances specifically for the risk card
+        val calendar = java.util.Calendar.getInstance()
+        calendar.set(java.util.Calendar.HOUR_OF_DAY, 20) // Since 8 PM today
+        val tonightStart = calendar.timeInMillis
+
+        FirebaseFirestore.getInstance()
+            .collection("sleep_data")
+            .document(childId)
+            .collection("history")
+            .whereGreaterThan("timestamp", tonightStart)
+            .addSnapshotListener { snapshot, _ ->
+                val count = snapshot?.size() ?: 0
+                val riskCard = findViewById<View>(R.id.cardSleepRisk)
+                val riskText = findViewById<TextView>(R.id.txtSleepRiskMessage)
+                
+                if (count > 0) {
+                    riskCard?.visibility = View.VISIBLE
+                    riskText?.text = "Detected $count disturbances tonight"
+                } else {
+                    riskCard?.visibility = View.GONE
+                }
+            }
+
         // Use a more reliable listener for the alerts history to catch everything
         alertsListener = FirebaseFirestore.getInstance()
             .collection("alerts")
@@ -177,61 +223,17 @@ class ParentDashboardActivity : AppCompatActivity() {
         notificationManager.notify(notificationId, notification)
     }
 
-    private fun listenToGeofence(childId: String) {
-        geofenceListener?.remove()
-        geofenceListener = FirebaseFirestore.getInstance()
-            .collection("geofences")
-            .document(childId)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null && snapshot.exists()) {
-                    val lat = snapshot.getDouble("latitude") ?: return@addSnapshotListener
-                    val lng = snapshot.getDouble("longitude") ?: return@addSnapshotListener
-                    val radius = snapshot.getDouble("radius") ?: 0.0
-                    geofenceData = LatLng(lat, lng) to radius
-                    lastLatLng?.let { updateMiniMap(it) }
-                }
-            }
-    }
 
-    private fun listenToChildLocation(childId: String) {
-        locationListener?.remove()
-        locationListener = FirebaseFirestore.getInstance()
-            .collection("childLocations")
-            .document(childId)
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
-                
-                val lat = snapshot.getDouble("lat") ?: return@addSnapshotListener
-                val lng = snapshot.getDouble("lng") ?: return@addSnapshotListener
-                val battery = snapshot.getLong("batteryLevel") ?: -1L
-                val isCharging = snapshot.getBoolean("isCharging") ?: false
-                
-                val latLng = LatLng(lat, lng)
-                lastLatLng = latLng
-
-                updateMiniMap(latLng)
-                
-                findViewById<TextView>(R.id.txtLocationStatus)?.text = "Live Location Updated"
-                
-                val batteryText = if (battery != -1L) {
-                    "$battery% • ${if (isCharging) "Charging" else "Online"}"
-                } else {
-                    "Online"
-                }
-                findViewById<TextView>(R.id.txtBattery)?.text = batteryText
-            }
-    }
-
-    private fun updateMiniMap(latLng: LatLng) {
+    private fun updateMiniMap(latLng: LatLng, geofence: com.child.app.viewmodel.GeofenceData?) {
         miniMap?.let { map ->
             map.clear()
             map.addMarker(MarkerOptions().position(latLng))
             
-            geofenceData?.let { (center, radius) ->
+            geofence?.let { data ->
                 map.addCircle(
                     CircleOptions()
-                    .center(center)
-                    .radius(radius)
+                    .center(data.center)
+                    .radius(data.radius)
                     .strokeColor(Color.argb(100, 33, 150, 243))
                     .fillColor(Color.argb(50, 33, 150, 243))
                     .strokeWidth(2f))
@@ -241,50 +243,45 @@ class ParentDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun listenToChildUsage(childId: String) {
-        usageListener?.remove()
-        usageListener = FirebaseFirestore.getInstance().collection("usage").document(childId)
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null || !snapshot.exists()) {
-                    findViewById<TextView>(R.id.screenTimeText)?.text = "0 min"
-                    return@addSnapshotListener
-                }
-                
-                val totalTimeMs = snapshot.getLong("totalTime") ?: 0L
-                val minutes = totalTimeMs / 60000
-                val h = minutes / 60
-                val m = minutes % 60
-                
-                findViewById<TextView>(R.id.screenTimeText)?.text = if (h > 0) "${h}h ${m}m" else "${m} min"
-            }
-    }
 
     private fun setupDashboardActions() {
         findViewById<View>(R.id.usageBtn)?.setOnClickListener {
             val intent = Intent(this, ParentUsageActivity::class.java)
-            intent.putExtra("childUid", selectedChildUid)
+            intent.putExtra("childUid", viewModel.uiState.value.selectedChild?.uid)
             startActivity(intent)
         }
 
         findViewById<View>(R.id.locationCard)?.setOnClickListener {
             val intent = Intent(this, ParentMapActivity::class.java)
-            intent.putExtra("childUid", selectedChildUid)
+            intent.putExtra("childUid", viewModel.uiState.value.selectedChild?.uid)
             startActivity(intent)
         }
 
-        findViewById<MaterialSwitch>(R.id.btnLockDeviceSwitch)?.setOnCheckedChangeListener { _, isChecked ->
-            val command = if (isChecked) "lock" else "unlock"
-            selectedChildUid?.let { uid ->
-                FirebaseFirestore.getInstance().collection("deviceCommands").document(uid)
-                    .set(mapOf("command" to command))
-                    .addOnSuccessListener {
-                        Toast.makeText(this, "Device ${if (isChecked) "locked" else "unlocked"}", Toast.LENGTH_SHORT).show()
-                    }
-            }
+        findViewById<MaterialSwitch>(R.id.btnLockDeviceSwitch)?.setOnClickListener {
+            val isChecked = (it as MaterialSwitch).isChecked
+            viewModel.toggleDeviceLock(isChecked)
         }
 
         findViewById<View>(R.id.btnLimits)?.setOnClickListener {
             openControls()
+        }
+
+        findViewById<View>(R.id.btnSleepAnalysis)?.setOnClickListener {
+            val childUid = viewModel.uiState.value.selectedChild?.uid
+            if (childUid != null) {
+                val intent = Intent(this, SleepAnalysisActivity::class.java)
+                intent.putExtra("childUid", childUid)
+                startActivity(intent)
+            }
+        }
+
+        findViewById<View>(R.id.cardSleepRisk)?.setOnClickListener {
+            val childUid = viewModel.uiState.value.selectedChild?.uid
+            if (childUid != null) {
+                val intent = Intent(this, SleepAnalysisActivity::class.java)
+                intent.putExtra("childUid", childUid)
+                startActivity(intent)
+            }
         }
         
         findViewById<View>(R.id.childSelector)?.setOnClickListener {
@@ -293,12 +290,13 @@ class ParentDashboardActivity : AppCompatActivity() {
     }
 
     private fun openControls() {
-        if (selectedChildUid == null) {
+        val childUid = viewModel.uiState.value.selectedChild?.uid
+        if (childUid == null) {
             Toast.makeText(this, "No child selected", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(this, ChildControlActivity::class.java)
-        intent.putExtra("childUid", selectedChildUid)
+        intent.putExtra("childUid", childUid)
         startActivity(intent)
     }
 
@@ -318,7 +316,7 @@ class ParentDashboardActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.nav_profile -> {
-                    startActivity(Intent(this, ProfileActivity::class.java))
+                    startActivity(Intent(this, AccountSettingsActivity::class.java))
                     true
                 }
                 R.id.nav_logout -> {
@@ -339,7 +337,7 @@ class ParentDashboardActivity : AppCompatActivity() {
         FirebaseAuth.getInstance().signOut()
         
         // Clear cached user info for fast redirect
-        getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit().clear().apply()
+        com.child.app.utils.CryptoPrefs.get(this).edit().clear().apply()
 
         goToLogin()
     }
@@ -353,6 +351,7 @@ class ParentDashboardActivity : AppCompatActivity() {
 
     private fun setupNavigation() {
         findViewById<BottomNavigationView>(R.id.bottomNav)?.setOnItemSelectedListener {
+            val childUid = viewModel.uiState.value.selectedChild?.uid
             when (it.itemId) {
                 R.id.nav_home -> true
                 R.id.nav_controls -> {
@@ -361,13 +360,13 @@ class ParentDashboardActivity : AppCompatActivity() {
                 }
                 R.id.nav_location -> {
                     val intent = Intent(this, ParentMapActivity::class.java)
-                    intent.putExtra("childUid", selectedChildUid)
+                    intent.putExtra("childUid", childUid)
                     startActivity(intent)
                     true
                 }
                 R.id.nav_stats -> {
                     val intent = Intent(this, ParentUsageActivity::class.java)
-                    intent.putExtra("childUid", selectedChildUid)
+                    intent.putExtra("childUid", childUid)
                     startActivity(intent)
                     true
                 }
@@ -378,9 +377,6 @@ class ParentDashboardActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        locationListener?.remove()
-        geofenceListener?.remove()
-        usageListener?.remove()
         alertsListener?.remove()
     }
 }

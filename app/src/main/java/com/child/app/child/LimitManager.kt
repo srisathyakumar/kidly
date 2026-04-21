@@ -8,7 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 class LimitManager(private val context: Context) {
 
     private val firestore = FirebaseFirestore.getInstance()
-    private val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    private val prefs = com.child.app.utils.CryptoPrefs.get(context)
 
     fun checkLimits(usageMap: Map<String, Long>) {
         val childUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 

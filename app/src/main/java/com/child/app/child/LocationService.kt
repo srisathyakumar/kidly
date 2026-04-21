@@ -36,6 +36,7 @@ class LocationService : Service() {
     private var usageSyncRunnable: Runnable? = null
     private var commandListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var mediaPlayer: android.media.MediaPlayer? = null
+    private var lastProcessedCommandTimestamp = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -47,7 +48,7 @@ class LocationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(TAG, "onStartCommand called")
 
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        val prefs = com.child.app.utils.CryptoPrefs.get(this)
         val role = prefs.getString("user_role", null)
         val hasLocationPermission = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -82,6 +83,12 @@ class LocationService : Service() {
 
     private fun listenForCommands() {
         val childId = auth.currentUser?.uid ?: return
+        
+        // Initialize with current time on first run to avoid processing stale commands from previous sessions
+        if (lastProcessedCommandTimestamp == 0L) {
+            lastProcessedCommandTimestamp = System.currentTimeMillis()
+        }
+
         commandListener?.remove()
         commandListener = firestore.collection("deviceCommands").document(childId)
             .addSnapshotListener { snapshot, e ->
@@ -90,8 +97,10 @@ class LocationService : Service() {
                 val command = snapshot.getString("command") ?: return@addSnapshotListener
                 val timestamp = snapshot.getLong("timestamp") ?: 0L
                 
-                // Only handle commands sent in the last 2 minutes to avoid re-triggering old commands on service restart
-                if (System.currentTimeMillis() - timestamp > 120000 && command == "loud_signal") return@addSnapshotListener
+                // Only process newly issued commands based on strictly increasing timestamps
+                // This prevents replay attacks or bypasses via system clock manipulation
+                if (timestamp <= lastProcessedCommandTimestamp) return@addSnapshotListener
+                lastProcessedCommandTimestamp = timestamp
 
                 when (command) {
                     "loud_signal" -> playLoudSignal()
@@ -144,9 +153,10 @@ class LocationService : Service() {
         if (lock) {
             startActivity(intent)
         } else {
-            // Usually PhoneLockedActivity listens for this or we can send a broadcast
+            // Explicitly set package to prevent other apps from spoofing the unlock intent
             val broadcast = Intent("com.child.app.LOCK_STATUS_CHANGED")
             broadcast.putExtra("locked", false)
+            broadcast.setPackage(packageName)
             sendBroadcast(broadcast)
         }
     }

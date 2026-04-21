@@ -37,7 +37,7 @@
             android:inputType="number"
             android:maxLength="6"
             android:letterSpacing="0.2"
-            android:fontFamily="@font/google_sans_medium"
+            android:fontFamily="@font/google_sans_flex_medium"
             android:textColor="#1A1C1E" />
     </com.google.android.material.card.MaterialCardView>
 
@@ -50,7 +50,7 @@
         android:text="Pair"
         android:textAllCaps="false"
         android:textSize="18sp"
-        android:fontFamily="@font/google_sans_medium"
+        android:fontFamily="@font/google_sans_flex_medium"
         app:backgroundTint="#D7E3F4"
         android:textColor="#1A1C1E"
         app:cornerRadius="32dp"

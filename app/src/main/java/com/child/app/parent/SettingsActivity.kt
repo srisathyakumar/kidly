@@ -43,7 +43,7 @@ class SettingsActivity : AppCompatActivity() {
             FirebaseAuth.getInstance().signOut()
             
             // Clear cached user info for fast redirect
-            getSharedPreferences("app_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+            com.child.app.utils.CryptoPrefs.get(this).edit().clear().apply()
 
             val intent = Intent(this, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

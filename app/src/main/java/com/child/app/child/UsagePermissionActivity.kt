@@ -60,6 +60,10 @@ class UsagePermissionActivity : AppCompatActivity() {
                 txtStepDescription.text = "Grant Background Location\n(Select 'Allow all the time')"
                 btnGrant.text = "Set to 'Allow all the time'"
             }
+            !hasBrowserRole() -> {
+                txtStepDescription.text = "Set as Default Browser\n(Required for Safe Link Protection)"
+                btnGrant.text = "Set as Default Browser"
+            }
             else -> {
                 finish()
             }
@@ -81,8 +85,6 @@ class UsagePermissionActivity : AppCompatActivity() {
             }
             !hasBackgroundLocationPermission() -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    // On Android 11+ (API 30), we must guide user to settings
-                    // On Android 10 (API 29), we can request it via dialog, but settings is more consistent
                     try {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = Uri.fromParts("package", packageName, null)
@@ -90,6 +92,15 @@ class UsagePermissionActivity : AppCompatActivity() {
                         startActivity(intent)
                     } catch (e: Exception) {
                         startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    }
+                }
+            }
+            !hasBrowserRole() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val roleManager = getSystemService(Context.ROLE_SERVICE) as android.app.role.RoleManager
+                    if (roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) {
+                        val intent = roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER)
+                        startActivity(intent)
                     }
                 }
             }
@@ -131,5 +142,13 @@ class UsagePermissionActivity : AppCompatActivity() {
         } else {
             true
         }
+    }
+
+    private fun hasBrowserRole(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(Context.ROLE_SERVICE) as android.app.role.RoleManager
+            return roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)
+        }
+        return true
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <array name="preloaded_fonts">
-        <item>@font/google_sans</item>
+        <item>@font/google_sans_flex_medium</item>
+        <item>@font/google_sans_flex_bold</item>
     </array>
 </resources>

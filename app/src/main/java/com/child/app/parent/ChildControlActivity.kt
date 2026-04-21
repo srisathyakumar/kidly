@@ -38,7 +38,13 @@ class ChildControlActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnAlerts).setOnClickListener {
-            val intent = Intent(this, AlertActivity::class.java)
+            val intent = Intent(this, SleepAnalysisActivity::class.java)
+            intent.putExtra("childUid", childUid)
+            startActivity(intent)
+        }
+
+        findViewById<View>(R.id.btnBedtime).setOnClickListener {
+            val intent = Intent(this, SetBedtimeActivity::class.java)
             intent.putExtra("childUid", childUid)
             startActivity(intent)
         }

@@ -3,7 +3,8 @@ package com.child.app.utils
 object ContentFilter {
     val blockedKeywords = listOf(
         "porn", "bet", "casino", "illegal", "nudity", "blood", "drugs", "alcohol", 
-        "gambling", "adult", "violence", "weapons", "sex", "xxx", "betting"
+        "gambling", "adult", "violence", "weapons", "sex", "xxx", "betting",
+        "malware", "phishing", "hack", "virus", "steal", "free-robux"
     )
 
     fun isBlocked(text: String?): Boolean {

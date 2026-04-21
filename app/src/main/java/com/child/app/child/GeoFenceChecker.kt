@@ -14,7 +14,7 @@ class GeoFenceChecker(private val context: Context) {
     fun checkFence(lat: Double, lng: Double) {
 
         val prefs =
-            context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            com.child.app.utils.CryptoPrefs.get(context)
 
         val childUid = prefs.getString("childUid", null) ?: return
 
